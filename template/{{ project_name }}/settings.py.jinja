@@ -396,6 +396,10 @@ PG_SSE = {
 # django-tailwind-cli settings
 # https://django-tailwind-cli.andrich.me/settings/
 TAILWIND_CLI_USE_DAISY_UI = {{ daisy_ui }}
+{% if daisy_ui %}
+# The official Tailwind CLI with daisyUI's plugin bundles, not the deprecated tailwind-cli-extra.
+TAILWIND_CLI_DAISY_UI_SOURCE = "plugin"
+{% endif %}
 
 # django-rich output, with a staticfiles storage that needs no collectstatic run
 # https://pypi.org/project/django-rich/

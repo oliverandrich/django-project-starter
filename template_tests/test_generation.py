@@ -717,6 +717,7 @@ def test_daisy_ui_answer(generate, answers, daisy_ui):
     project = generate("acme_shop", **answers)
     settings = (project / "acme_shop/settings.py").read_text()
     assert f"TAILWIND_CLI_USE_DAISY_UI = {daisy_ui}\n" in settings
+    assert ('TAILWIND_CLI_DAISY_UI_SOURCE = "plugin"\n' in settings) is daisy_ui
     assert ("daisyUI" in (project / "AGENTS.md").read_text()) is daisy_ui
     base = (project / "acme_shop/templates/base.html").read_text()
     assert (BODY_COLORS in base) is not daisy_ui
