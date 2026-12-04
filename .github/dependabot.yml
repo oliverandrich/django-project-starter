@@ -1,15 +1,8 @@
-# The template's own updates. No uv entry: uv cannot read the rendered pyproject.toml.jinja.
+# The template's own updates. Dependabot reads no .jinja file and no templated directory name,
+# so uv, pre-commit and the Dockerfile are updated by hand.
 version: 2
 updates:
-  - package-ecosystem: pre-commit
-    directory: /template
-    schedule:
-      interval: weekly
   - package-ecosystem: github-actions
     directories: [/, /template]
-    schedule:
-      interval: weekly
-  - package-ecosystem: docker
-    directory: /template/docker
     schedule:
       interval: weekly
