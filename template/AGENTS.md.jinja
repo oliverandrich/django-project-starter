@@ -37,9 +37,9 @@ mise run shell           # shell_plus
 {% endraw %}{% if background_tasks %}{% raw %}mise run worker          # run queued tasks (database task backend only)
 mise run scheduler       # enqueue @cron tasks on their schedule
 {% endraw %}{% endif %}{% raw %}mise run manage <args>   # any other manage.py command
-{% endraw %}{% if license != "proprietary" %}{% raw %}mise run lint            # pre-commit: ruff, basedpyright, django-upgrade, djade, license markers
+{% endraw %}{% if license != "proprietary" %}{% raw %}mise run lint            # pre-commit: ruff, ty, django-upgrade, djade, license markers
 mise run license --fix   # add the SPDX marker to files that lack it
-{% endraw %}{% else %}{% raw %}mise run lint            # pre-commit: ruff, basedpyright, django-upgrade, djade
+{% endraw %}{% else %}{% raw %}mise run lint            # pre-commit: ruff, ty, django-upgrade, djade
 {% endraw %}{% endif %}{% raw %}mise run test            # test suite with coverage, without the browser tests
 mise run test-browser    # browser tests in Chromium
 ```

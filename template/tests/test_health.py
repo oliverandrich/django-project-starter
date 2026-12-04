@@ -1,6 +1,6 @@
+from inspect import iscoroutinefunction
 from unittest import mock
 
-from asgiref.sync import iscoroutinefunction
 from django.db import OperationalError
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.utils.module_loading import import_string

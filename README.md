@@ -36,7 +36,7 @@ The starter runs on PostgreSQL by default. SQLite through dj-lite is an option f
 
 ### Development tools
 
-- django-types + basedpyright
+- django-types + ty
 - django-browser-reload
 - model-bakery & faker for smarter testing fixtures
 - Playwright browser tests in Chromium, run by `mise run test-browser`

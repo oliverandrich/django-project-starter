@@ -32,7 +32,7 @@ This repository is a [Copier](https://copier.readthedocs.io/) template.
 
 `mise run test-template` generates projects through Copier's Python API and checks them.
 `mise run lint` runs ruff on `template_tests/` and on the plain Python files under `template/`.
-The `.jinja` files are not valid Python, so ruff and basedpyright check them only in a
+The `.jinja` files are not valid Python, so ruff and ty check them only in a
 generated project. The template workflow does that for seven answer combinations: all on,
 all off, each part except `daisy_ui` alone and SQLite.
 `docker` stays on in every combination but all off.

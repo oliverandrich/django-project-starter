@@ -21,5 +21,9 @@ async def serve_static(request: HttpRequest, path: str) -> HttpResponseBase:
 
 async def _read(chunks: Iterator[bytes]) -> AsyncIterator[bytes]:
     # Each read runs in a thread; the file object stays on the response, which closes it.
-    while (chunk := await sync_to_async(next)(chunks, None)) is not None:
+    while (chunk := await sync_to_async(_next)(chunks)) is not None:
         yield chunk
+
+
+def _next(chunks: Iterator[bytes]) -> bytes | None:
+    return next(chunks, None)
