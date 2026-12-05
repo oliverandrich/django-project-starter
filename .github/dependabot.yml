@@ -1,8 +1,8 @@
-# The template's own updates. Dependabot reads no .jinja file and no templated directory name,
-# so uv, pre-commit and the Dockerfile are updated by hand.
+# The template's own updates. Dependabot reads no .jinja file and no templated file or directory
+# name, so the template's uv, pre-commit, Docker and workflow versions are updated by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directories: [/, /template]
+    directory: /
     schedule:
       interval: weekly
