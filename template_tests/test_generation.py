@@ -630,11 +630,8 @@ def test_update_htmx_rejects_anything_but_a_4x_release(generate):
 def test_ruff_skips_migrations_named_on_the_command_line(generate):
     """pre-commit passes file names, which bypass ruff's `exclude` unless `force-exclude` is set."""
     project = generate("acme_shop")
-    rev = re.search(
-        r"ruff-pre-commit\n\s+(?:#.*\n\s+)*rev: v?(\S+)",
-        (project / ".pre-commit-config.yaml").read_text(),
-    )
-    assert rev, "no ruff-pre-commit revision in .pre-commit-config.yaml"
+    rev = re.search(r'"ruff>=([^"]+)"', (project / "pyproject.toml").read_text())
+    assert rev, "no ruff in the dev group of pyproject.toml"
     migration = project / "acme_shop" / "migrations" / "0001_initial.py"
     migration.write_text(f"x = {'1 + ' * 40}1\n")
     for command in (["check"], ["format", "--check"]):
