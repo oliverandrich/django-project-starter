@@ -76,7 +76,7 @@ jobs:
           path: |
             ~/.cache/uv
             ~/.cache/pre-commit
-          key: generated-${{ hashFiles('template/template/pyproject.toml.jinja', 'template/template/.pre-commit-config.yaml') }}
+          key: generated-${{ hashFiles('template/template/pyproject.toml.jinja', 'template/template/.pre-commit-config.yaml.jinja') }}
       # Run inside the template, whose mise.toml resolves the python shim.
       - name: Generate a project from this checkout
         working-directory: template
