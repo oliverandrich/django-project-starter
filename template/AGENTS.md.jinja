@@ -342,9 +342,11 @@ Browsers keep HSTS for its whole term, so the operator sets it.
 Outside `DEBUG`, servestatic serves `STATIC_ROOT` and `MEDIA_ROOT` in front of Django, see `<package>/file_serving.py`.
 `collectstatic` keeps only files with a content hash in their name, plus the manifest.
 It writes `.br`, `.gz` and `.zstd` copies of each, and servestatic sends the smallest one the browser accepts.
-Hashed static files get an immutable one-year cache.
+Hashed static files get an immutable ten-year cache.
 Media gets an `ETag` and no `Cache-Control`, so browsers revalidate.
-servestatic serves no media to other origins and nothing outside `MEDIA_ROOT`.
+Media skips Django's middleware, so `file_serving.py` adds `nosniff` and a sandboxing CSP itself.
+Media responses carry no `Access-Control-Allow-Origin`, so other origins cannot read them through `fetch`.
+servestatic serves nothing outside `MEDIA_ROOT`.
 A `STATIC_URL` or `MEDIA_URL` with a host, such as an S3 bucket, turns that part off.
 Reference static files only through `{% static %}`; a hard-coded `/static/...` path gets a 404.
 In `DEBUG`, Django serves static files from the app directories without `collectstatic`.

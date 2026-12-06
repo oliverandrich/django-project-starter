@@ -116,6 +116,21 @@ class MediaTest(SimpleTestCase):
         # Media names carry no hash, so a browser revalidates instead of caching blindly.
         self.assertNotIn("cache-control", response["headers"])
 
+    async def test_a_name_like_a_hashed_one_gets_no_long_cache(self):
+        # A replaced upload keeps its name, so no media file is immutable.
+        (self.media_root / "report.0123456789ab.pdf").write_bytes(b"pdf")
+        response = await request(file_serving.wrap(django), "/media/report.0123456789ab.pdf")
+        self.assertEqual(response["status"], 200)
+        self.assertNotIn("cache-control", response["headers"])
+
+    async def test_media_runs_no_script(self):
+        # Media skips Django's middleware, so its CSP does not apply; an SVG could carry script.
+        response = await request(file_serving.wrap(django), "/media/photo.jpg")
+        self.assertEqual(response["headers"]["x-content-type-options"], "nosniff")
+        self.assertEqual(
+            response["headers"]["content-security-policy"], "default-src 'none'; sandbox"
+        )
+
     async def test_matching_etag_gets_304(self):
         application = file_serving.wrap(django)
         etag = (await request(application, "/media/photo.jpg"))["headers"]["etag"]
