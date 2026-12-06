@@ -149,6 +149,7 @@ Or when run as a [12-Factor application](https://12factor.net).
 | EVENTS_RETENTION_HOURS       | 24                                                | settings.py     |
 | INTERNAL_IPS                 | []                                                | settings.py     |
 | LANGUAGE_CODE                | "en"                                              | settings.py     |
+| MEDIA_ROOT                   | "media" in the project; "/data/media" in Docker   | settings.py     |
 | SECRET_KEY                   |                                                   | settings.py     |
 | SECURE_HSTS_SECONDS          | 0                                                 | settings.py     |
 | SERVER_EMAIL                 | ?_server_email= in EMAIL_URL                      | settings.py     |
@@ -172,7 +173,8 @@ The `docker/Dockerfile` uses a multi stage process to embrace caching for buildi
 The image starts the web server by default. Pass `worker` or `scheduler` as the command to start
 the task worker or the cron scheduler from the same image. Only the web server runs migrations.
 Every process needs `DATABASE_URL` pointing at the PostgreSQL server.
-With SQLite, every container mounts the same named volume at `/data` instead.
+Every container mounts the same named volume at `/data`. It holds the uploads in `/data/media`,
+and with SQLite the database file.
 
 `docker/compose.yaml` runs the image with the database and every process the project needs:
 `docker compose -f docker/compose.yaml up --build --wait`. Its settings and secrets go into

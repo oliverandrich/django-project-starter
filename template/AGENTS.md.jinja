@@ -319,10 +319,11 @@ Test a change to a template, CSS or JavaScript there; the test client sees no ht
 
 {% endraw %}{% if docker %}{% raw %}The Docker image runs `manage.py serve`, granian over ASGI on port 8000, and migrates on start.
 Before that it runs `check --deploy`, which stops the start on errors but not on warnings.
-{% endraw %}{% if database == "sqlite" %}{% raw %}The image keeps the SQLite file in the volume `/data`, set by `SQLITE_PATH`.
-Every container, one-off commands included, mounts the same named volume, such as `-v app-data:/data`.
-Without it, each container gets an empty database of its own.
-{% endraw %}{% endif %}{% raw %}`docker/compose.yaml` runs the image with every process the project needs.
+The image keeps uploads in the volume `/data`, at `/data/media` through `MEDIA_ROOT`.
+{% endraw %}{% if database == "sqlite" %}{% raw %}The SQLite file lives there too, set by `SQLITE_PATH`.
+{% endraw %}{% endif %}{% raw %}Every container, one-off commands included, mounts the same named volume, such as `-v app-data:/data`.
+Without it, each container gets an empty volume of its own.
+`docker/compose.yaml` runs the image with every process the project needs.
 It reads its settings and secrets from `docker/.env`, which git and the image leave out.
 Its header lists the variables the deploy checks require.
 CI starts it through `docker/smoke-test.sh` and checks `/health/ready` and {% endraw %}{% if login %}the login page{% else %}`/`{% endif %}{% raw %}.

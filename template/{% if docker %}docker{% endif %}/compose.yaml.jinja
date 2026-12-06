@@ -29,11 +29,13 @@ x-app: &app
 {% if database == "postgresql" %}
   environment:
     DATABASE_URL: postgres://{{ project_name }}:${POSTGRES_PASSWORD:?set it in docker/.env}@db:5432/{{ project_name }}
+  # One named volume for every process: they share the uploads.
 {% else %}
-  # One named volume for every process: they share the SQLite file and the scheduler's lock.
+  # One named volume for every process: they share the uploads, the SQLite file and the
+  # scheduler's lock.
+{% endif %}
   volumes:
     - app-data:/data
-{% endif %}
 
 services:
 {% if database == "postgresql" %}
@@ -90,6 +92,5 @@ services:
 volumes:
 {% if database == "postgresql" %}
   postgres-data:
-{% else %}
-  app-data:
 {% endif %}
+  app-data:

@@ -477,6 +477,22 @@ def test_compose_shares_one_sqlite_volume(generate):
         assert "app-data:/data" in service["volumes"]
 
 
+@pytest.mark.parametrize("database", ["postgresql", "sqlite"])
+def test_image_keeps_media_in_the_data_volume(generate, database):
+    """Uploads outside /app survive a new release, as the SQLite file does."""
+    project = generate("acme_shop", database=database)
+    dockerfile = (project / "docker/Dockerfile").read_text()
+    assert "ENV MEDIA_ROOT=/data/media" in dockerfile
+    assert "VOLUME /data" in dockerfile
+    compose = load_compose(project)
+    # The worker may write uploads too, so every process mounts the volume.
+    for service in compose["services"].values():
+        if service.get("image", "").startswith("postgres:"):
+            continue
+        assert "app-data:/data" in service["volumes"]
+    assert "app-data" in compose["volumes"]
+
+
 def test_compose_without_background_tasks_runs_the_web_process_only(generate):
     compose = load_compose(generate("acme_shop", background_tasks=False))
     assert set(compose["services"]) == {"db", "web"}
