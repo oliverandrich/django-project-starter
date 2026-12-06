@@ -105,7 +105,8 @@ Once the project sends email, remove the entry from `SILENCED_SYSTEM_CHECKS`.
 Then set `EMAIL_URL` to a mail server in production, or `mail.E001` stops the start.
 {% endraw %}{% endif %}{% raw %}
 The default cache is Django's `DatabaseCache` in the table `django_cache`.
-`migrate` creates it through a post_migrate receiver in `<package>/cache.py`.
+`migrate` creates it through a pre_migrate receiver in `<package>/cache.py`.
+The table exists before the first migration runs, so data migrations may use the cache.
 {% endraw %}{% if database == "postgresql" %}{% raw %}The table is UNLOGGED: writes skip the WAL, and a crash empties it.
 Standbys do not replicate UNLOGGED tables, so read replicas cannot serve the cache.
 {% endraw %}{% endif %}{% raw %}It holds up to 10000 entries; `CACHE_URL=db://django_cache?max_entries=N` changes that.
