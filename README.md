@@ -188,8 +188,8 @@ Set the worker's `stop_grace_period` in Compose above the runtime of the longest
 
 ### Behind Caddy
 
-The image expects a reverse proxy in front. granian serves static files from `STATIC_ROOT` with
-a one-year cache and no compression; Caddy compresses them and the pages.
+The image expects a reverse proxy in front. servestatic serves static files and media.
+`collectstatic` writes Brotli, gzip and zstd copies, so Caddy compresses only the pages.
 
 ```caddyfile
 example.com {

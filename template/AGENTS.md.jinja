@@ -331,16 +331,20 @@ A pre-release tag such as `v1.3.0-rc.1` publishes only `1.3.0-rc.1`.
 {% endraw %}{% else %}{% raw %}`manage.py serve` runs granian over ASGI on port 8000.
 Before each start, run `manage.py check --deploy --fail-level ERROR`, then `manage.py migrate`.
 The check fails on errors only; Django's own deploy checks are warnings.
-{% endraw %}{% endif %}{% raw %}Deployments run behind Caddy, which terminates TLS and compresses responses.
+{% endraw %}{% endif %}{% raw %}Deployments run behind Caddy, which terminates TLS and compresses pages.
 Outside `DEBUG`, Django takes the scheme from the proxy's `X-Forwarded-Proto` header.
 The proxy must therefore be the only way to reach the app.
 A client that reaches the app directly could set the header itself.
 Outside `DEBUG`, session and CSRF cookies are secure, and plain HTTP redirects to HTTPS.
 `SECURE_HSTS_SECONDS` turns on HSTS and defaults to 0.
 Browsers keep HSTS for its whole term, so the operator sets it.
-Outside `DEBUG`, granian serves `STATIC_ROOT` itself with a one-year cache.
+Outside `DEBUG`, servestatic serves `STATIC_ROOT` and `MEDIA_ROOT` in front of Django, see `<package>/file_serving.py`.
 `collectstatic` keeps only files with a content hash in their name, plus the manifest.
-The storage is `<package>/storage.py`.
+It writes `.br`, `.gz` and `.zstd` copies of each, and servestatic sends the smallest one the browser accepts.
+Hashed static files get an immutable one-year cache.
+Media gets an `ETag` and no `Cache-Control`, so browsers revalidate.
+servestatic serves no media to other origins and nothing outside `MEDIA_ROOT`.
+A `STATIC_URL` or `MEDIA_URL` with a host, such as an S3 bucket, turns that part off.
 Reference static files only through `{% static %}`; a hard-coded `/static/...` path gets a 404.
 In `DEBUG`, Django serves static files from the app directories without `collectstatic`.
 `GRANIAN_*` environment variables configure granian, such as `GRANIAN_WORKERS`.
