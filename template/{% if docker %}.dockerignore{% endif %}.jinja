@@ -8,7 +8,6 @@ docker/Dockerfile
 justfile
 tests
 {% if database == "sqlite" %}
-# A local SQLite database and the scheduler's lock file stay out of the image.
+# A local SQLite database stays out of the image.
 *.sqlite3*
-*.crontask.lock
 {% endif %}

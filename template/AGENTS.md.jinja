@@ -28,14 +28,13 @@ Run everything through mise. It pins Python and uv, and loads `.env`.
 ```bash
 mise run bootstrap       # first setup: .env, dependencies, database, CSS, git, pre-commit hook
 mise run upgrade         # upgrade all dependencies
-{% endraw %}{% if background_tasks %}{% raw %}mise run debugserver     # granian (ASGI), Tailwind, worker and scheduler; Ctrl-C stops all
+{% endraw %}{% if background_tasks %}{% raw %}mise run debugserver     # granian (ASGI), Tailwind and worker; Ctrl-C stops all
 {% endraw %}{% else %}{% raw %}mise run debugserver     # granian (ASGI) and Tailwind; Ctrl-C stops both
 {% endraw %}{% endif %}{% raw %}mise run runserver       # WSGI dev server with Tailwind; use it for breakpoint()
 mise run migrate
 mise run makemigrations
 mise run shell           # shell_plus
-{% endraw %}{% if background_tasks %}{% raw %}mise run worker          # run queued tasks (database task backend only)
-mise run scheduler       # enqueue @cron tasks on their schedule
+{% endraw %}{% if background_tasks %}{% raw %}mise run worker          # run queued tasks and enqueue scheduled ones
 {% endraw %}{% endif %}{% raw %}mise run manage <args>   # any other manage.py command
 {% endraw %}{% if license != "proprietary" %}{% raw %}mise run lint            # pre-commit: ruff, ty, django-upgrade, djade, license markers
 mise run license --fix   # add the SPDX marker to files that lack it
@@ -188,10 +187,13 @@ Define them in `<package>/tasks.py` with `@task`.
 The default backend, `django_tasks_db.DatabaseBackend`, stores tasks for `mise run worker`.
 `TASKS_BACKEND=django.tasks.backends.immediate.ImmediateBackend` runs a task inside `enqueue()`.
 
-django-crontask schedules recurring tasks.
-Put `@cron("<crontab>")` above `@task`.
-The day-of-week field takes names such as `Mon`, not numbers.
-`mise run scheduler` enqueues each task on its schedule, in `TIME_ZONE`.
+django-periodic-tasks schedules recurring tasks with cron expressions.
+The schedules are rows of its `ScheduledTask` model, edited in the admin.
+`mise run worker` runs a scheduler thread that enqueues each schedule when it is due.
+The scheduler checks every 15 seconds; `PERIODIC_TASKS_SCHEDULER_INTERVAL` changes that.
+`<package>/schedules.py` lists the default schedules, in `TIME_ZONE`.
+`migrate` creates each one whose task has no schedule.
+A deleted default schedule returns with the next `migrate`. Disable it instead.
 `prune_task_results` deletes finished results older than 14 days at 03:00.
 
 `django.tasks` has no retries.
@@ -203,11 +205,9 @@ Keep the limit above the runtime of the longest task.
 Keep tasks short and idempotent.
 Split long work into several tasks.
 
-{% endraw %}{% if database == "postgresql" %}{% raw %}`<package>/scheduler_lock.py` lets one scheduler run per database through an advisory lock.
-A second scheduler exits after 15 seconds.
-A transaction-pooling PgBouncer breaks the lock.
-{% endraw %}{% else %}{% raw %}`<package>/scheduler_lock.py` lets one scheduler run per database through a lock file next to it.
-A second scheduler exits after 15 seconds.
+Every worker runs a scheduler.
+{% endraw %}{% if database == "postgresql" %}{% raw %}Row locks with `SKIP LOCKED` keep two workers from enqueueing one schedule twice.
+{% endraw %}{% else %}{% raw %}SQLite has no row locks. Its IMMEDIATE transactions run one scheduler tick at a time instead.
 {% endraw %}{% endif %}{% raw %}
 {% endraw %}{% endif %}{% if live_updates %}{% raw %}## Live updates
 
@@ -249,7 +249,7 @@ Logging in as another user without logging out first closes nothing: Django drop
 
 Every event is stored, so a reconnecting browser receives the events it missed.
 `EVENTS_RETENTION_HOURS` (default 24) sets how far back that reaches.
-{% endraw %}{% if background_tasks %}{% raw %}The `@cron` task `prune_stream_events` in `<package>/tasks.py` deletes older events hourly.
+{% endraw %}{% if background_tasks %}{% raw %}The task `prune_stream_events` in `<package>/tasks.py` deletes older events hourly.
 {% endraw %}{% else %}{% raw %}Run `manage.py prune_stream_events` hourly, such as from cron, to delete older events.
 {% endraw %}{% endif %}{% raw %}A page can show an element before its stream delivers the same event, such as after the hub reconnects.
 htmx 4 appends with `beforeend` without comparing ids, so guard the target:
@@ -357,13 +357,13 @@ granian waits for open responses when it stops, and a server-sent event stream s
 Every open stream is one request, and granian handles `GRANIAN_BACKPRESSURE` requests per worker at once.
 granian's default is its backlog of 1024 divided by the workers.
 `manage.py serve` sets 8192 per worker instead; `GRANIAN_BACKPRESSURE` overrides it.
-{% endraw %}{% if background_tasks %}{% if docker %}{% raw %}The arguments `worker` and `scheduler` start the task worker and the scheduler from the same image.
-Only the web process migrates, so start the others after it.
+{% endraw %}{% if background_tasks %}{% if docker %}{% raw %}The argument `worker` starts the task worker from the same image.
+Only the web process migrates, so start the worker after it.
 On the first SIGTERM the worker finishes its current task, then exits.
 Docker sends SIGKILL after 10 seconds, which leaves a longer task `RUNNING`.
 Set the worker's `stop_grace_period` in Compose above the runtime of the longest task.
-{% endraw %}{% else %}{% raw %}`manage.py db_worker` runs the task worker and `manage.py crontask --no-heartbeat` the scheduler.
-Start them after `migrate`.
+{% endraw %}{% else %}{% raw %}`manage.py worker` runs the task worker and the scheduler.
+Start it after `migrate`.
 On the first SIGTERM the worker finishes its current task, then exits.
 Give it longer than the longest task before a SIGKILL, or the task stays `RUNNING`.
 {% endraw %}{% endif %}{% raw %}{% endraw %}{% endif %}{% raw %}`SECRET_KEY` and `ALLOWED_HOSTS` must be set outside `DEBUG`.
@@ -380,7 +380,7 @@ Give it longer than the longest task before a SIGKILL, or the task stays `RUNNIN
 `GET /health/ready` also checks the database and the cache, and answers 503 when one fails.
 `<package>/health.py` answers both before host validation, the HTTPS redirect, sessions and CSRF.
 A health check on the loopback therefore passes without an entry in `ALLOWED_HOSTS`.
-{% endraw %}{% if docker and background_tasks %}{% raw %}The image sets no `HEALTHCHECK`, because the worker and the scheduler serve no HTTP.
+{% endraw %}{% if docker and background_tasks %}{% raw %}The image sets no `HEALTHCHECK`, because the worker serves no HTTP.
 Set it on the web container only, for example:
 {% endraw %}{% elif docker %}{% raw %}The image sets no `HEALTHCHECK`. Set it on the container, for example:
 {% endraw %}{% else %}{% raw %}Point a health check at the web process, for example:

@@ -28,7 +28,7 @@ The starter runs on PostgreSQL by default. SQLite through dj-lite is an option f
 - A project `User` model as `AUTH_USER_MODEL` from the first migration.
 - Optional login methods, any combination: password, Microsoft Entra ID through [django-auth-adfs](https://github.com/snok/django-auth-adfs), and single-use links by email through [django-sesame](https://github.com/aaugustin/django-sesame).
 - Optional: live updates through [django-pg-sse](https://github.com/oliverandrich/django-pg-sse): `broadcast()` pushes HTML to an SSE endpoint over PostgreSQL LISTEN/NOTIFY, with replay after a reconnect.
-- Optional: background tasks with `django.tasks`: [django-tasks-db](https://github.com/RealOrangeOne/django-tasks-db) queues them in PostgreSQL, [django-crontask](https://github.com/codingjoe/django-crontask) schedules recurring ones. An advisory lock keeps a second scheduler from running. A cron task marks tasks as failed that run longer than `TASKS_STALE_AFTER_MINUTES`.
+- Optional: background tasks with `django.tasks`: [django-tasks-db](https://github.com/RealOrangeOne/django-tasks-db) queues them in PostgreSQL, [django-periodic-tasks](https://gitlab.com/thelabnyc/django-periodic-tasks) schedules recurring ones from cron expressions edited in the admin. The worker runs the scheduler, so no separate process is needed. A scheduled task marks tasks as failed that run longer than `TASKS_STALE_AFTER_MINUTES`.
 - JSON logs through [django-structlog](https://github.com/jrobichaud/django-structlog), with a request id and without an access log, query strings or client addresses.
 - `/health` and `/health/ready` for container health checks, answered before `ALLOWED_HOSTS`.
 - A strict Content Security Policy through Django 6's `SECURE_CSP`: scripts and styles only from the site's origin, no inline code.
@@ -63,7 +63,7 @@ $ mise run debugserver
 `--data database=sqlite` uses SQLite through dj-lite instead of PostgreSQL, for a single server.
 It leaves out live updates, which need PostgreSQL's LISTEN/NOTIFY.
 `--data live_updates=false` leaves out django-pg-sse, its settings, URL, task and tests.
-`--data background_tasks=false` leaves out django-tasks-db, django-crontask, the worker and the scheduler.
+`--data background_tasks=false` leaves out django-tasks-db, django-periodic-tasks and the worker.
 `django.tasks` then runs each task inside `enqueue()`, Django's default.
 `--data 'login=["microsoft", "magic_link"]'` picks login methods; the default `[]` keeps only the admin login.
 `--data daisy_ui=true` turns on daisyUI; the login pages use plain Tailwind either way.
@@ -98,7 +98,7 @@ mise run migrate
 # Create database migrations
 mise run makemigrations
 
-# Start granian (ASGI), Tailwind, the task worker and the scheduler together; Ctrl-C stops all
+# Start granian (ASGI), Tailwind and the task worker together; Ctrl-C stops all
 mise run debugserver
 
 # Start the WSGI development server with Tailwind, for breakpoint()
@@ -107,11 +107,8 @@ mise run runserver
 # Start the interactive django shell
 mise run shell
 
-# Run queued tasks (needs TASKS_BACKEND=django_tasks_db.DatabaseBackend)
+# Run queued tasks and enqueue scheduled ones
 mise run worker
-
-# Enqueue @cron tasks on their schedule
-mise run scheduler
 
 # Start manage.py for all cases not covered by other commands
 mise run manage ...
@@ -126,8 +123,8 @@ mise run test
 mise run test-browser
 ```
 
-`mise run worker` exits at once when `TASKS_BACKEND` selects a backend other than django_tasks_db's.
-The scheduler does not reload on code changes. Restart `debugserver` after changing a schedule.
+With a `TASKS_BACKEND` other than django_tasks_db's, `mise run worker` runs only the scheduler.
+With `DEBUG`, the worker restarts on code changes, its scheduler included.
 `debugserver` gives its tasks no stdin. Use `mise run runserver` to stop at a `breakpoint()`.
 
 ## Environment Variables for Docker and your .env file
@@ -170,8 +167,8 @@ Or when run as a [12-Factor application](https://12factor.net).
 This section applies unless the project was generated with `docker=false`.
 The `docker/Dockerfile` uses a multi stage process to embrace caching for building the container images.
 
-The image starts the web server by default. Pass `worker` or `scheduler` as the command to start
-the task worker or the cron scheduler from the same image. Only the web server runs migrations.
+The image starts the web server by default. Pass `worker` as the command to start the task
+worker, which also enqueues the periodic tasks. Only the web server runs migrations.
 Every process needs `DATABASE_URL` pointing at the PostgreSQL server.
 Every container mounts the same named volume at `/data`. It holds the uploads in `/data/media`,
 and with SQLite the database file.

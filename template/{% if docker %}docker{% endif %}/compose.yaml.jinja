@@ -31,8 +31,7 @@ x-app: &app
     DATABASE_URL: postgres://{{ project_name }}:${POSTGRES_PASSWORD:?set it in docker/.env}@db:5432/{{ project_name }}
   # One named volume for every process: they share the uploads.
 {% else %}
-  # One named volume for every process: they share the uploads, the SQLite file and the
-  # scheduler's lock.
+  # One named volume for every process: they share the uploads and the SQLite file.
 {% endif %}
   volumes:
     - app-data:/data
@@ -74,17 +73,11 @@ services:
   worker:
     <<: *app
     command: worker
-    # The worker finishes its current task on SIGTERM. Set this above the longest task.
+    # The worker runs the tasks and enqueues the schedules.
+    # It finishes its current task on SIGTERM. Set this above the longest task.
     stop_grace_period: 60s
     depends_on:
       # Only the web process migrates.
-      web:
-        condition: service_healthy
-
-  scheduler:
-    <<: *app
-    command: scheduler
-    depends_on:
       web:
         condition: service_healthy
 {% endif %}

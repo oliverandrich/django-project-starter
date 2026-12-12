@@ -1,0 +1,43 @@
+"""The default schedules of the project's tasks. `migrate` creates any that are missing.
+
+They are database schedules, so the admin may edit or disable them.
+django-periodic-tasks makes code-defined schedules read-only in the admin.
+A deleted schedule returns with the next `migrate`; disable it instead.
+"""
+
+from django.conf import settings
+from django.db import connections, router
+from django_periodic_tasks.models import ScheduledTask
+
+from {{ project_name }} import tasks
+
+# Each task and its cron expression, in TIME_ZONE.
+DEFAULT_SCHEDULES = [
+    (tasks.prune_task_results, "0 3 * * *"),
+    (tasks.fail_stale_tasks, "*/15 * * * *"),
+{% if live_updates %}
+    (tasks.prune_stream_events, "17 * * * *"),
+{% endif %}
+]
+
+
+def create_default_schedules(using: str, **_signal_kwargs: object) -> None:
+    """Create each default schedule unless its task has one. A post_migrate receiver."""
+    if not router.allow_migrate_model(using, ScheduledTask):
+        return
+    # `migrate django_periodic_tasks zero` drops the table, and post_migrate still follows.
+    if ScheduledTask._meta.db_table not in connections[using].introspection.table_names():
+        return
+    objects = ScheduledTask.objects.using(using)
+    for task, cron_expression in DEFAULT_SCHEDULES:
+        task_path = task.module_path
+        # Any schedule of the task counts, so a renamed or a second schedule adds no default.
+        if objects.filter(task_path=task_path).exists():
+            continue
+        objects.create(
+            name=task_path,
+            task_path=task_path,
+            cron_expression=cron_expression,
+            timezone=settings.TIME_ZONE,
+            source=ScheduledTask.Source.DATABASE,
+        )

@@ -34,7 +34,7 @@ database:
 
 background_tasks:
   type: bool
-  help: Background tasks with django-tasks-db, a worker and a cron scheduler (django-crontask)?
+  help: Background tasks with django-tasks-db and a worker that runs periodic tasks (django-periodic-tasks)?
   default: true
 
 login:
@@ -49,7 +49,7 @@ login:
 
 docker:
   type: bool
-  help: A Docker image with an entrypoint for the web server, worker and scheduler, built in CI?
+  help: A Docker image with an entrypoint for the web server and the worker, built in CI?
   default: true
 
 # Computed, never asked and not stored: login methods that mail links need the public origin.

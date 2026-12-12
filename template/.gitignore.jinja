@@ -84,7 +84,6 @@ yarn-error.log
 assets/css/tailwind.css
 {% if database == "sqlite" %}
 
-# SQLite databases, their WAL files and the scheduler's lock file
+# SQLite databases and their WAL files
 *.sqlite3*
-*.crontask.lock
 {% endif %}

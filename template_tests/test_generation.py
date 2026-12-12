@@ -315,7 +315,7 @@ def _run_entrypoint(project: Path, stubs: Path, *args: str) -> subprocess.Comple
 
 
 def test_entrypoint_starts_each_process(generate, tmp_path_factory):
-    """One image runs the web server, the task worker and the cron scheduler."""
+    """One image runs the web server and the task worker, which also enqueues periodic tasks."""
     project = generate("acme_shop")
     stubs = tmp_path_factory.mktemp("stubs")
 
@@ -326,10 +326,7 @@ def test_entrypoint_starts_each_process(generate, tmp_path_factory):
     assert web[-1] == "python manage.py serve"
 
     worker = _run_entrypoint(project, stubs, "worker").stdout.splitlines()
-    assert worker == ["python manage.py db_worker"]
-
-    scheduler = _run_entrypoint(project, stubs, "scheduler").stdout.splitlines()
-    assert scheduler == ["python manage.py crontask --no-heartbeat"]
+    assert worker == ["python manage.py worker"]
 
     # Any other command runs as given, so one-off commands such as createsuperuser still work.
     other = _run_entrypoint(project, stubs, "python", "manage.py", "createsuperuser")
@@ -352,17 +349,16 @@ def test_dockerfile_runs_the_entrypoint_unbuffered(generate):
     assert "RUN python manage.py tailwind build --skip-checks" in dockerfile
 
 
-def test_debugserver_runs_server_tailwind_worker_and_scheduler(generate):
+def test_debugserver_runs_server_tailwind_and_worker(generate):
     """mise runs the dependencies in parallel, and Ctrl-C stops all of them."""
     tasks = {task["name"]: task for task in _mise_tasks(generate())}
-    assert sorted(tasks["debugserver"]["depends"]) == ["scheduler", "serve", "tailwind", "worker"]
+    assert sorted(tasks["debugserver"]["depends"]) == ["serve", "tailwind", "worker"]
 
 
 def test_without_background_tasks_debugserver_runs_server_and_tailwind(generate):
     tasks = {task["name"]: task for task in _mise_tasks(generate(background_tasks=False))}
     assert sorted(tasks["debugserver"]["depends"]) == ["serve", "tailwind"]
     assert "worker" not in tasks
-    assert "scheduler" not in tasks
 
 
 def test_mise_disables_output_buffering(generate):
@@ -395,14 +391,14 @@ def test_without_background_tasks_nothing_names_them(generate):
         if path.is_file()
         and path.suffix in {".py", ".toml", ".md", ".yml", ".sh"}
         and re.search(
-            r"django_tasks_db|django-tasks-db|crontask|db_worker|scheduler_lock", path.read_text()
+            r"django_tasks_db|django-tasks-db|periodic[_-]tasks|db_worker",
+            path.read_text(),
         )
     ]
     assert offenders == []
     assert not (project / "acme_shop" / "tasks.py").exists()
     entrypoint = (project / "docker/entrypoint.sh").read_text()
     assert "worker)" not in entrypoint
-    assert "scheduler)" not in entrypoint
 
 
 DOCKER_REFERENCES = r"Dockerfile|entrypoint|docker/|Docker image|ecosystem: docker|build-push"
@@ -463,16 +459,15 @@ def load_compose(project: Path) -> dict:
 
 def test_compose_runs_every_process_against_postgresql(generate):
     compose = load_compose(generate("acme_shop", login=["magic_link"]))
-    assert set(compose["services"]) == {"db", "web", "worker", "scheduler"}
+    assert set(compose["services"]) == {"db", "web", "worker"}
     assert compose["services"]["db"]["image"].startswith("postgres:")
     assert compose["services"]["worker"]["command"] == "worker"
-    assert compose["services"]["scheduler"]["command"] == "scheduler"
     assert "healthcheck" in compose["services"]["web"]
 
 
 def test_compose_shares_one_sqlite_volume(generate):
     compose = load_compose(generate("acme_shop", database="sqlite"))
-    assert set(compose["services"]) == {"web", "worker", "scheduler"}
+    assert set(compose["services"]) == {"web", "worker"}
     for service in compose["services"].values():
         assert "app-data:/data" in service["volumes"]
 
@@ -541,7 +536,6 @@ def test_sqlite_stays_out_of_the_image(generate):
     for name in (".gitignore", ".dockerignore"):
         ignored = (project / name).read_text().splitlines()
         assert "*.sqlite3*" in ignored
-        assert "*.crontask.lock" in ignored
 
 
 def test_postgresql_ignores_no_sqlite_files(generate):
@@ -549,7 +543,6 @@ def test_postgresql_ignores_no_sqlite_files(generate):
     for name in (".gitignore", ".dockerignore"):
         text = (project / name).read_text()
         assert "sqlite" not in text.lower()
-        assert "crontask.lock" not in text
 
 
 def test_sqlite_refuses_live_updates(generate):

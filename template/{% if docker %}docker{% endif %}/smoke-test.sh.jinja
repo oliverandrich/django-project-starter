@@ -57,12 +57,10 @@ curl --fail --silent --show-error --output /dev/null \
 {% if background_tasks %}
 # A process that exits at start shows as running between restarts. Wait, then count restarts.
 sleep 10
-for service in worker scheduler; do
-    state="$(docker inspect --format '{% raw %}{{.State.Running}} {{.RestartCount}}{% endraw %}' "$($compose ps --quiet "$service")")"
-    if [ "$state" != "true 0" ]; then
-        echo "$service is not running steadily: running, restarts = $state" >&2
-        exit 1
-    fi
-done
+state="$(docker inspect --format '{% raw %}{{.State.Running}} {{.RestartCount}}{% endraw %}' "$($compose ps --quiet worker)")"
+if [ "$state" != "true 0" ]; then
+    echo "worker is not running steadily: running, restarts = $state" >&2
+    exit 1
+fi
 {% endif %}
 echo "The compose example runs."

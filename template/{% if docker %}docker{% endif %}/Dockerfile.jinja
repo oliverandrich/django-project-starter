@@ -90,7 +90,7 @@ VOLUME /data
 USER appuser
 
 {% if background_tasks %}
-# Start the application server. `docker run <image> worker` or `scheduler` starts the others.
+# Start the application server. `docker run <image> worker` starts the task worker.
 {% else %}
 # Start the application server.
 {% endif %}

@@ -2,7 +2,11 @@ from importlib import import_module
 
 from django.apps import AppConfig
 from django.core import checks
+{% if background_tasks %}
+from django.db.models.signals import post_migrate, pre_migrate
+{% else %}
 from django.db.models.signals import pre_migrate
+{% endif %}
 
 
 class ProjectConfig(AppConfig):
@@ -10,9 +14,6 @@ class ProjectConfig(AppConfig):
     name = __name__.rpartition(".")[0]
 
     def ready(self) -> None:
-{% if background_tasks %}
-        import_module(f"{self.name}.scheduler_lock").install()
-{% endif %}
         log_config = import_module(f"{self.name}.log_config")
         # Here, not in settings: evaluating the settings again would replace the processor list
         # that cached loggers hold.
@@ -20,14 +21,14 @@ class ProjectConfig(AppConfig):
         log_config.connect()
         project_checks = import_module(f"{self.name}.checks")
         checks.register(project_checks.check_secret_key)
-        # A deploy check: the worker and the scheduler serve no HTTP and need no host names.
+        # A deploy check: the worker serves no HTTP and needs no host names.
         checks.register(project_checks.check_allowed_hosts, deploy=True)
 {% if site_url %}
         # A deploy check: the test runner sets DEBUG to False and would trip it.
         checks.register(project_checks.check_site_url, deploy=True)
 {% endif %}
 {% if "microsoft" in login %}
-        # A deploy check: the worker and the scheduler serve no Microsoft login.
+        # A deploy check: the worker serves no Microsoft login.
         checks.register(project_checks.check_entra, deploy=True)
 {% endif %}
 {% if "magic_link" in login %}
@@ -36,3 +37,7 @@ class ProjectConfig(AppConfig):
 {% endif %}
         cache = import_module(f"{self.name}.cache")
         pre_migrate.connect(cache.create_cache_tables, sender=self)
+{% if background_tasks %}
+        schedules = import_module(f"{self.name}.schedules")
+        post_migrate.connect(schedules.create_default_schedules, sender=self)
+{% endif %}
