@@ -1,8 +1,7 @@
 from importlib import import_module
-from unittest import mock
 
+from django.apps.registry import Apps
 from django.core.management import call_command
-from django.db import connection
 from django.test import TestCase, override_settings
 from django_periodic_tasks.models import ScheduledTask
 
@@ -39,6 +38,10 @@ class DefaultSchedulesTest(TestCase):
         self.assertEqual(self.cron(project_tasks.prune_stream_events), "17 * * * *")
 {% endif %}
 
+    def test_each_schedule_is_due_next(self):
+        # migrate writes through the historical model, which skips ScheduledTask.save().
+        self.assertFalse(ScheduledTask.objects.filter(next_run_at__isnull=True).exists())
+
     def test_the_admin_may_edit_them(self):
         # The admin makes code-defined schedules read-only.
         sources = set(ScheduledTask.objects.values_list("source", flat=True))
@@ -62,11 +65,20 @@ class DefaultSchedulesTest(TestCase):
         self.assertFalse(schedule.enabled)
 
     def test_skips_a_database_without_the_schedule_table(self):
-        # `migrate django_periodic_tasks zero` drops the table before post_migrate.
+        # `migrate django_periodic_tasks zero` leaves no ScheduledTask in post_migrate's apps.
         ScheduledTask.objects.all().delete()
-        with mock.patch.object(connection.introspection, "table_names", return_value=[]):
-            schedules.create_default_schedules(using="default")
+        schedules.create_default_schedules(using="default", apps=Apps())
         self.assertFalse(ScheduledTask.objects.exists())
+
+    def test_skips_a_task_whose_name_another_schedule_holds(self):
+        # The name is unique; an insert would fail and stop migrate.
+        self.schedule(project_tasks.fail_stale_tasks).delete()
+        other = self.schedule(project_tasks.prune_task_results)
+        other.name = project_tasks.fail_stale_tasks.module_path
+        other.save()
+        schedules.create_default_schedules(using="default")
+        task_path = project_tasks.fail_stale_tasks.module_path
+        self.assertFalse(ScheduledTask.objects.filter(task_path=task_path).exists())
 
     @override_settings(DATABASE_ROUTERS=[f"{__name__}.NoMigrations"])
     def test_skips_a_database_the_router_excludes(self):

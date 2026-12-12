@@ -33,6 +33,11 @@ class TaskLoggingTest(SimpleTestCase):
         cache = evaluate_settings()["CACHES"]["django_structlog"]
         self.assertGreaterEqual(cache["TIMEOUT"], 60 * 60)
 
+    def test_the_scheduler_logs_only_failures(self):
+        # django-periodic-tasks logs every enqueue of a schedule at INFO.
+        loggers = evaluate_settings()["LOGGING"]["loggers"]
+        self.assertEqual(loggers["django_periodic_tasks"]["level"], "WARNING")
+
     def test_task_bookkeeping_logs_only_failures(self):
         loggers = evaluate_settings()["LOGGING"]["loggers"]
         self.assertEqual(loggers["django_structlog.tasks.receivers"]["level"], "WARNING")
