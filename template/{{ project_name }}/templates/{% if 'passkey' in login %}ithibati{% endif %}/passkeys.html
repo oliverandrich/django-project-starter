@@ -1,0 +1,72 @@
+{% extends "registration/card.html" %}
+
+{% load ithibati %}
+
+{% block title %}{% translate "Passkeys" %}{% endblock %}
+
+{% block width %}max-w-xl{% endblock %}
+
+{% block heading %}{% translate "Passkeys" %}{% endblock %}
+
+{% block card %}
+    {% include "ithibati/_assets.html" %}
+    {% if error %}<p class="text-red-600 dark:text-red-400" role="alert">{{ error }}</p>{% endif %}
+    <ul class="flex flex-col divide-y divide-gray-300 dark:divide-gray-600">
+        {% for passkey in passkeys %}
+            <li class="flex flex-col gap-2 py-3">
+                <form method="post"
+                      action="{% url 'ithibati:rename_passkey' passkey.pk %}"
+                      class="flex gap-2">
+                    {% csrf_token %}
+                    <label class="sr-only" for="label-{{ passkey.pk }}">{% translate "Name" %}</label>
+                    <input id="label-{{ passkey.pk }}"
+                           name="label"
+                           value="{{ passkey.label }}"
+                           placeholder="{{ passkey }}"
+                           maxlength="100"
+                           class="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900">
+                    <button class="cursor-pointer rounded-md border border-gray-300 px-4 py-2 font-medium hover:bg-gray-200 dark:border-gray-600 dark:hover:bg-gray-700">
+                        {% translate "Rename" %}
+                    </button>
+                </form>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm text-gray-600 dark:text-gray-400">
+                        {% blocktranslate with created=passkey.created_at|date:"SHORT_DATE_FORMAT" %}Added {{ created }}{% endblocktranslate %}
+                        {% if passkey.last_used_at %}
+                            · {% blocktranslate with used=passkey.last_used_at|date:"SHORT_DATE_FORMAT" %}last used {{ used }}{% endblocktranslate %}
+                        {% endif %}
+                    </span>
+                    <form method="post" action="{% url 'ithibati:delete_passkey' passkey.pk %}">
+                        {% csrf_token %}
+                        <button class="cursor-pointer text-sm text-red-600 hover:underline dark:text-red-400">{% translate "Delete" %}</button>
+                    </form>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+    <div class="flex flex-col gap-2"
+         data-passkey-add
+         {% csrf_attributes %}
+         data-options-url="{% url 'ithibati:add_passkey_options' %}"
+         data-verify-url="{% url 'ithibati:add_passkey' %}"
+         data-refused="{% translate 'This passkey was not accepted.' %}"
+         data-failed="{% translate 'Creating the passkey did not work. Please try again.' %}">
+        <div>
+            <button type="button"
+                    data-passkey-button
+                    class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+                {% translate "Add a passkey" %}
+            </button>
+        </div>
+        <p class="text-red-600 empty:hidden dark:text-red-400" data-passkey-message role="status"></p>
+    </div>
+    <h2 class="mt-4 text-lg font-semibold">{% translate "Sessions" %}</h2>
+    {# Not boosted: it ends this session too, which changes the whole page. #}
+    <form method="post" action="{% url 'ithibati:end_sessions' %}" hx-boost="false" class="flex flex-col items-start gap-2">
+        {% csrf_token %}
+        <button class="cursor-pointer rounded-md border border-gray-300 px-4 py-2 font-medium hover:bg-gray-200 dark:border-gray-600 dark:hover:bg-gray-700">
+            {% translate "Sign out on all devices" %}
+        </button>
+        <p class="text-sm text-gray-600 dark:text-gray-400">{% translate "Every browser signed in to this account has to sign in again." %}</p>
+    </form>
+{% endblock card %}

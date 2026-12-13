@@ -42,6 +42,9 @@ dependencies = [
 {% if "magic_link" in login %}
   "django-sesame>=3.2.5",
 {% endif %}
+{% if "passkey" in login %}
+  "django-ithibati>=0.1.2",
+{% endif %}
 ]
 
 [dependency-groups]

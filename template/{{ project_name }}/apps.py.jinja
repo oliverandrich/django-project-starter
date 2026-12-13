@@ -7,6 +7,9 @@ from django.db.models.signals import post_migrate, pre_migrate
 {% else %}
 from django.db.models.signals import pre_migrate
 {% endif %}
+{% if "passkey" in login and live_updates %}
+from ithibati.signals import signed_out_everywhere
+{% endif %}
 
 
 class ProjectConfig(AppConfig):
@@ -27,6 +30,9 @@ class ProjectConfig(AppConfig):
         # A deploy check: the test runner sets DEBUG to False and would trip it.
         checks.register(project_checks.check_site_url, deploy=True)
 {% endif %}
+{% if account_identity == "configurable" %}
+        checks.register(project_checks.check_account_identity)
+{% endif %}
 {% if "microsoft" in login %}
         # A deploy check: the worker serves no Microsoft login.
         checks.register(project_checks.check_entra, deploy=True)
@@ -34,6 +40,10 @@ class ProjectConfig(AppConfig):
 {% if "magic_link" in login %}
         # A deploy check: the test runner sets DEBUG to False and would trip it.
         checks.register(import_module(f"{self.name}.magic_link").check_settings, deploy=True)
+{% endif %}
+{% if "passkey" in login and live_updates %}
+        events = import_module(f"{self.name}.events")
+        signed_out_everywhere.connect(events.signed_out_everywhere, dispatch_uid="close-streams")
 {% endif %}
         cache = import_module(f"{self.name}.cache")
         pre_migrate.connect(cache.create_cache_tables, sender=self)

@@ -27,6 +27,7 @@ The starter runs on PostgreSQL by default. SQLite through dj-lite is an option f
 - htmx 4 with its hx-sse extension, vendored in `assets/vendor/htmx` and updated with `mise run update-htmx <version>`.
 - A project `User` model as `AUTH_USER_MODEL` from the first migration.
 - Optional login methods, any combination: password, Microsoft Entra ID through [django-auth-adfs](https://github.com/snok/django-auth-adfs), and single-use links by email through [django-sesame](https://github.com/aaugustin/django-sesame).
+  Or passkeys alone through [django-ithibati](https://django-ithibati.readthedocs.io/), with accounts that join by invitation.
 - Optional: live updates through [django-pg-sse](https://github.com/oliverandrich/django-pg-sse): `broadcast()` pushes HTML to an SSE endpoint over PostgreSQL LISTEN/NOTIFY, with replay after a reconnect.
 - Optional: background tasks with `django.tasks`: [django-tasks-db](https://github.com/RealOrangeOne/django-tasks-db) queues them in PostgreSQL, [django-periodic-tasks](https://gitlab.com/thelabnyc/django-periodic-tasks) schedules recurring ones from cron expressions edited in the admin. The worker runs the scheduler, so no separate process is needed. A scheduled task marks tasks as failed that run longer than `TASKS_STALE_AFTER_MINUTES`.
 - JSON logs through [django-structlog](https://github.com/jrobichaud/django-structlog), with a request id and without an access log, query strings or client addresses.
@@ -66,6 +67,8 @@ It leaves out live updates, which need PostgreSQL's LISTEN/NOTIFY.
 `--data background_tasks=false` leaves out django-tasks-db, django-periodic-tasks and the worker.
 `django.tasks` then runs each task inside `enqueue()`, Django's default.
 `--data 'login=["microsoft", "magic_link"]'` picks login methods; the default `[]` keeps only the admin login.
+`--data 'login=["passkey"]'` signs in with passkeys alone; `--data account_identity=email` names accounts by address.
+`account_identity` is `username` (default), `email`, or `configurable`, which reads `ACCOUNT_IDENTITY` at setup.
 `--data daisy_ui=true` turns on daisyUI; the login pages use plain Tailwind either way.
 `--data docker=false` leaves out the Dockerfile, the entrypoint and the Docker job in CI.
 `--data license=AGPL-3.0-or-later` picks the AGPL; the default is `MIT`.

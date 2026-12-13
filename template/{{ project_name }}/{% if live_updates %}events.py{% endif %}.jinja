@@ -4,6 +4,9 @@ PG_SSE["CAN_SUBSCRIBE"] in settings.py points here.
 """
 
 from django.http import HttpRequest
+{% if "passkey" in login %}
+from django_pg_sse import close_streams
+{% endif %}
 from django_pg_sse.permissions import can_subscribe as default_can_subscribe
 
 
@@ -18,3 +21,13 @@ def can_subscribe(request: HttpRequest, topic: str) -> bool:
     # if kind == "room":
     #     return Membership.objects.filter(room=key, user=request.user.pk).exists()
     return default_can_subscribe(request, topic)
+{% if "passkey" in login %}
+
+
+def signed_out_everywhere(sender, user, **kwargs) -> None:
+    """Closes the account's open streams once ithibati ended all its sessions.
+
+    django-pg-sse closes streams on user_logged_out, which covers the current session alone.
+    """
+    close_streams(user=user)
+{% endif %}

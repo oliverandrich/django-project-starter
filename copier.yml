@@ -45,18 +45,41 @@ login:
     Password, through Django's own login view: password
     Microsoft Entra ID for internal users (django-auth-adfs): microsoft
     Single-use link by email for customers the team creates (django-sesame): magic_link
+    Passkeys alone, accounts join by invitation (django-ithibati): passkey
   default: []
+  validator: >-
+    {% if 'passkey' in login and login | length > 1 %}
+    Passkeys sign in alone; choose no other login method with them.
+    {% endif %}
+
+account_identity:
+  type: str
+  help: What identifies an account
+  when: "{{ 'passkey' in login }}"
+  choices:
+    A username the person chooses: username
+    An email address, invitations go out by mail: email
+    Chosen at setup through ACCOUNT_IDENTITY, for applications others install: configurable
+  default: username
 
 docker:
   type: bool
   help: A Docker image with an entrypoint for the web server and the worker, built in CI?
   default: true
 
-# Computed, never asked and not stored: login methods that mail links need the public origin.
+# Computed, never asked and not stored: login methods that mail links need the public origin,
+# and passkeys are bound to its host.
 site_url:
   type: bool
   when: false
-  default: "{{ 'magic_link' in login }}"
+  default: "{{ 'magic_link' in login or 'passkey' in login }}"
+
+# Computed, never asked and not stored: the project's own LoginView serves every method but
+# passkeys, whose pages come from django-ithibati.
+login_view:
+  type: bool
+  when: false
+  default: "{{ login | length > 0 and 'passkey' not in login }}"
 
 live_updates:
   type: bool

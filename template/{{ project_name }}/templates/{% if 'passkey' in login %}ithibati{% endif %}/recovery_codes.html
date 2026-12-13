@@ -1,0 +1,26 @@
+{% extends "registration/card.html" %}
+
+{% block title %}{% translate "Recovery codes" %}{% endblock %}
+
+{% block width %}max-w-xl{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block card %}
+    {% include "ithibati/_assets.html" %}
+    {% if recovery_codes %}
+        {% include "ithibati/_new_codes.html" %}
+    {% else %}
+        <h1 class="text-2xl font-semibold">{% translate "Recovery codes" %}</h1>
+        <p>
+            {% blocktranslate count remaining=remaining %}You have {{ remaining }} unused code.{% plural %}You have {{ remaining }} unused codes.{% endblocktranslate %}
+        </p>
+        <form method="post" class="flex flex-col items-start gap-2">
+            {% csrf_token %}
+            <button class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+                {% translate "Create new codes" %}
+            </button>
+            <p class="text-sm text-gray-600 dark:text-gray-400">{% translate "The old codes stop working." %}</p>
+        </form>
+    {% endif %}
+{% endblock card %}

@@ -1,0 +1,49 @@
+{% extends "registration/card.html" %}
+
+{% comment %}
+    The page of the link that confirms a new address; see ithibati.views.address_confirm.
+    The token is in the URL fragment, which no request carries. passkeys.mjs keeps it in the
+    tab through a sign-in and puts it into the form.
+{% endcomment %}
+{% block title %}{% translate "Email address" %}{% endblock %}
+
+{% block heading %}{% translate "Email address" %}{% endblock %}
+
+{% block card %}
+    {% include "ithibati/_assets.html" %}
+    {# Present in every state: it keeps the token through a sign-in and forgets it after a result. #}
+    <div class="flex flex-col gap-3" data-address-link {% if changed or error %}data-done{% endif %}>
+        {% if changed %}
+            <p id="address-changed" role="status">
+                {% blocktranslate %}Your account is identified by {{ changed }} now.{% endblocktranslate %}
+                {% if not told %}
+                    {% translate "The old address could not be told." %}
+                {% endif %}
+            </p>
+        {% elif error %}
+            <p role="alert" class="text-red-600 dark:text-red-400">{{ error }}</p>
+        {% elif pending %}
+            <form id="address-confirm" method="post" class="flex flex-col gap-3">
+                {% csrf_token %}
+                <input type="hidden" name="token">
+                <p>
+                    {% blocktranslate with address=pending.address %}Identify your account by {{ address }} from now on?{% endblocktranslate %}
+                </p>
+                <button class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-center font-medium text-white hover:bg-blue-700">
+                    {% translate "Change the address" %}
+                </button>
+            </form>
+        {% elif user.is_authenticated %}
+            <p role="alert" class="text-red-600 dark:text-red-400">
+                {% translate "This link is no longer valid. It may have expired or been replaced." %}
+            </p>
+        {% else %}
+            <div id="address-sign-in" class="flex flex-col gap-3">
+                <p>{% translate "Sign in with the account that asked for the new address." %}</p>
+                <a href="{% url 'ithibati:login' %}?next={{ request.path|urlencode }}"
+                   class="text-blue-600 underline dark:text-blue-400">{% translate "Sign in" %}</a>
+                <p class="text-sm text-gray-600 dark:text-gray-400">{% translate "This tab keeps the link meanwhile." %}</p>
+            </div>
+        {% endif %}
+    </div>
+{% endblock card %}

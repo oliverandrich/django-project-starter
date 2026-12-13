@@ -1,0 +1,45 @@
+{% extends "registration/card.html" %}
+
+{% load ithibati %}
+
+{% block title %}{% translate "Create your account" %}{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block card %}
+    {% include "ithibati/_assets.html" %}
+    {# The token is in the URL fragment, which no request carries; passkeys.mjs reads it. #}
+    <div data-passkey-register
+         {% csrf_attributes %}
+         data-invitation-url="{% url 'ithibati:invitation_identifier' %}"
+         data-options-url="{% url 'ithibati:registration_options' %}"
+         data-verify-url="{% url 'ithibati:registration' %}"
+         data-invitation-unknown="{% translate 'This invitation is unknown, expired or already used.' %}"
+         data-refused="{% translate 'This passkey was not accepted.' %}"
+         data-failed="{% translate 'Creating the passkey did not work. Please try again.' %}">
+        {# hx-boost="false" keeps htmx from submitting the form; passkeys.mjs handles it. #}
+        <form data-passkey-form hx-boost="false" class="flex flex-col gap-3">
+            <h1 class="text-2xl font-semibold">{% translate "Create your account" %}</h1>
+            {# The field keeps the name "username" in either mode; passkeys.mjs reads it by that name. #}
+            <label class="flex flex-col gap-1">
+                <span>{{ field.label }}</span>
+                <input id="username"
+                       name="username"
+                       type="{{ field.type }}"
+                       autocomplete="{{ field.autocomplete }}"
+                       required
+                       class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 read-only:opacity-70 dark:border-gray-600 dark:bg-gray-900">
+            </label>
+            <button class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-center font-medium text-white hover:bg-blue-700">
+                {% translate "Create a passkey" %}
+            </button>
+            <p class="text-red-600 empty:hidden dark:text-red-400" data-passkey-message role="status"></p>
+        </form>
+        <section class="flex flex-col gap-3" data-registered hidden>
+            <h1 class="text-2xl font-semibold">{% translate "Save your recovery codes" %}</h1>
+            <p>{% translate "Each code signs you in once without a passkey. They are shown only now." %}</p>
+            {# passkeys.mjs sets Continue's target once the account exists. #}
+            {% include "ithibati/_codes.html" with fill=True continue_url="/" %}
+        </section>
+    </div>
+{% endblock card %}

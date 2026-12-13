@@ -1028,3 +1028,49 @@ def test_toml_files_get_a_marker(generate):
     assert (project / "extra/ruff.toml").read_text() == (
         "# SPDX-License-Identifier: MIT\nline-length = 100\n"
     )
+
+
+IDENTITIES = ["username", "email", "configurable"]
+
+
+@pytest.mark.parametrize("other", LOGINS)
+def test_passkeys_refuse_other_login_methods(generate, other):
+    # ithibati signs in with passkeys alone; a second method would bypass them.
+    with pytest.raises(ValueError, match="alone"):
+        generate("acme_shop", login=["passkey", other])
+
+
+@pytest.mark.parametrize("identity", IDENTITIES)
+def test_passkeys_bring_ithibati_and_its_pages(generate, identity):
+    project = generate("acme_shop", login=["passkey"], account_identity=identity)
+    package = project / "acme_shop"
+    settings = (package / "settings.py").read_text()
+    assert '"ithibati.apps.AdminConfig",' in settings
+    assert '"django.contrib.admin",' not in settings
+    assert '"ithibati.backends.PasskeyBackend",' in settings
+    assert "django.contrib.auth.backends.ModelBackend" not in settings
+    assert "SITE_URL = " in settings
+    assert "django-ithibati>=" in (project / "pyproject.toml").read_text()
+    assert 'include("ithibati.urls")' in (package / "urls.py").read_text()
+    assert not (package / "login.py").exists()
+    assert not (package / "templates/registration/login.html").exists()
+    assert (package / "templates/ithibati/login.html").is_file()
+    assert f"account_identity: {identity}" in (project / ".copier-answers.yml").read_text()
+
+
+def test_without_login_the_catalogue_holds_no_login_texts(generate):
+    # login_view is computed; an empty list must render it false, not as the text "[]".
+    catalog = (generate("acme_shop") / "acme_shop/locale/de/LC_MESSAGES/django.po").read_text()
+    assert 'msgid "Log in"' not in catalog
+
+
+def test_account_identity_is_asked_only_with_passkeys(generate):
+    project = generate("acme_shop", login=["password"])
+    assert "account_identity" not in (project / ".copier-answers.yml").read_text()
+
+
+def test_a_configurable_identity_reads_the_environment(generate):
+    project = generate("acme_shop", login=["passkey"], account_identity="configurable")
+    assert 'env.str("ACCOUNT_IDENTITY"' in (project / "acme_shop/settings.py").read_text()
+    fixed = generate("other_shop", login=["passkey"], account_identity="email")
+    assert "ACCOUNT_IDENTITY" not in (fixed / "other_shop/settings.py").read_text()

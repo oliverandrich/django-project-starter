@@ -1,0 +1,45 @@
+{% extends "registration/card.html" %}
+
+{# Asks for the address that identifies the account from now on; see ithibati.address. #}
+{% block title %}{% translate "Email address" %}{% endblock %}
+
+{% block width %}max-w-xl{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block card %}
+    {% include "ithibati/_assets.html" %}
+    <div>
+        <h1 class="text-2xl font-semibold">{% translate "Email address" %}</h1>
+        <p class="text-gray-600 dark:text-gray-400">{{ user.get_username }}</p>
+    </div>
+    <p>
+        {% translate "Your account is identified by this address. A new one takes effect once you follow the link sent there. Your passkeys and sessions stay." %}
+    </p>
+    <form method="post" class="flex flex-col gap-3">
+        {% csrf_token %}
+        <label class="flex flex-col gap-1">
+            <span>{% translate "New email address" %}</span>
+            <input id="address"
+                   name="address"
+                   type="email"
+                   autocomplete="email"
+                   required
+                   maxlength="254"
+                   value="{{ value }}"
+                   placeholder="name@example.org"
+                   class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900">
+        </label>
+        {% if error %}<p class="text-red-600 dark:text-red-400" role="alert">{{ error }}</p>{% endif %}
+        <div>
+            <button class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+                {% translate "Send the link" %}
+            </button>
+        </div>
+    </form>
+    {% if pending %}
+        <p id="address-pending" class="text-sm text-gray-600 dark:text-gray-400">
+            {% blocktranslate with address=pending.address date=pending.expires_at|date:"SHORT_DATE_FORMAT" %}A link to {{ address }} is waiting to be followed until {{ date }}.{% endblocktranslate %}
+        </p>
+    {% endif %}
+{% endblock card %}

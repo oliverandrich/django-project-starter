@@ -97,7 +97,9 @@ Back up the file with `sqlite3 db.sqlite3 ".backup copy.sqlite3"`, not by copyin
 Django 6.1 deprecates the `EMAIL_*` settings, so settings.py sets none of them.
 `DEFAULT_FROM_EMAIL` and `SERVER_EMAIL` set the sender addresses.
 Without them, `?_default_from_email=` and `?_server_email=` in `EMAIL_URL` do.
-{% endraw %}{% if "magic_link" in login %}{% raw %}Outside `DEBUG`, Django's deploy check `mail.E001` refuses a development backend such as `console:`.
+{% endraw %}{% if "magic_link" in login or account_identity == "email" %}{% raw %}Outside `DEBUG`, Django's deploy check `mail.E001` refuses a development backend such as `console:`.
+{% endraw %}{% elif account_identity == "configurable" %}{% raw %}Only addressed accounts send mail, so settings.py silences Django's deploy check `mail.E001`.
+For them, the deploy check `ithibati.E001` refuses a development backend such as `console:`.
 {% endraw %}{% else %}{% raw %}The project sends no email, so settings.py silences Django's deploy check `mail.E001`.
 That check refuses a development backend such as `console:` outside `DEBUG`.
 Once the project sends email, remove the entry from `SILENCED_SYSTEM_CHECKS`.
@@ -258,7 +260,7 @@ Each granian worker holds up to 2 + `PG_SSE["STREAM_CONNECTIONS"]` (default 4) c
 They come on top of Django's pool.
 
 {% endraw %}{% endif %}
-{% if login %}
+{% if login_view %}
 ## Login
 
 `/login/` offers the methods in `settings.LOGIN_METHODS`: {{ login | join(", ") }}.
@@ -298,6 +300,43 @@ Keep it out of module-level imports that setup or the system checks load.
 {% endif %}
 {% if "microsoft" in login and "magic_link" in login %}
 `INTERNAL_EMAIL_DOMAINS` lists the domains that must use Microsoft; they receive no link.
+{% endif %}
+
+{% endif %}
+{% if "passkey" in login %}
+## Accounts
+
+Accounts sign in with passkeys only, through django-ithibati, the app `ithibati`.
+[Its docs](https://django-ithibati.readthedocs.io/) cover the pages, settings and checks.
+Every password is unusable, and `PasskeyBackend` is the only authentication backend.
+`ITHIBATI["ORIGIN"]` is `SITE_URL`; passkeys are bound to its host.
+`manage.py claim` prints an invitation for the first account, which becomes a superuser.
+Later accounts join through an invitation from `/invitations/`; the admin adds none.
+`manage.py createsuperuser` refuses through `AccountManager`, since its account would have no passkey.
+`<package>/storage.py` rewrites the imports of ithibati's `*.mjs` modules to hashed names.
+`ithibati.apps.AdminConfig` replaces `django.contrib.admin`; its site signs in with a passkey.
+A passkey sign-in counts as the confirmation that the admin and sensitive views ask for.
+{% if account_identity == "configurable" %}
+`ACCOUNT_IDENTITY` is `username` (default) or `email`; `settings.E005` refuses anything else.
+`User.USERNAME_FIELD` follows it. Choose it before the first account exists.
+{% elif account_identity == "email" %}
+Accounts are named by their email address; `User.USERNAME_FIELD` is `email`.
+{% else %}
+Accounts are named by a username; `User.USERNAME_FIELD` is `username`.
+{% endif %}
+`username` and `email` are both unique and nullable, so one migration serves either mode.
+`ithibati.E002` stops `migrate` while accounts lack the field `USERNAME_FIELD` names.
+{% if account_identity != "username" %}
+Addressed accounts receive invitations and address changes by mail, through `EMAIL_URL`.
+`check --deploy` reports `ithibati.E001` for a development backend or a missing sender.
+{% endif %}
+`<package>/templates/ithibati/` holds Tailwind versions of ithibati's pages.
+Keep their data attributes and `{% raw %}{% csrf_attributes %}{% endraw %}` in step with the package's templates.
+The project app precedes `ithibati` in `INSTALLED_APPS`, so these templates win.
+`<package>.test_runner.Baker` gives every baked account the identifier `USERNAME_FIELD` names.
+Browser tests hold passkeys in Chromium's virtual authenticator, from `ithibati.testing.enrol`.
+{% if live_updates %}
+Signing out on all devices closes the account's streams, through a receiver in `<package>/events.py`.
 {% endif %}
 
 {% endif %}

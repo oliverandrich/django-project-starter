@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # Every combination would be 256 jobs. These cover all on, all off, each part but daisy_ui alone
-      # and SQLite.
+      # Every combination would be 256 jobs. These cover all on, all off, each part but daisy_ui alone,
+      # SQLite, and passkeys with an address and with a configurable identity.
       # docker stays on except in the all-off row. A string, because null == false holds in expressions.
       # daisy_ui runs only in the all-on row; it changes one setting and the body classes.
       # smoke builds the image and starts the compose example, once per database.
@@ -41,6 +41,8 @@ jobs:
           - { live_updates: false, background_tasks: false, login: '["password"]' }
           - { live_updates: false, background_tasks: false, login: '["microsoft","magic_link"]' }
           - { database: sqlite, live_updates: false, background_tasks: true, login: '["password","magic_link"]', smoke: true }
+          - { live_updates: true, background_tasks: true, login: '["passkey"]', account_identity: email, smoke: true }
+          - { database: sqlite, live_updates: false, background_tasks: false, login: '["passkey"]', account_identity: configurable }
     services:
       postgres:
         image: postgres:18
@@ -86,6 +88,7 @@ jobs:
           --data background_tasks=${{ matrix.background_tasks }}
           ${{ matrix.database && format('--data database={0}', matrix.database) || '' }}
           --data 'login=${{ matrix.login }}'
+          ${{ matrix.account_identity && format('--data account_identity={0}', matrix.account_identity) || '' }}
           ${{ matrix.license && format('--data license={0}', matrix.license) || '' }}
           ${{ matrix.daisy_ui && '--data daisy_ui=true' || '' }}
           ${{ matrix.docker == 'false' && '--data docker=false' || '' }}

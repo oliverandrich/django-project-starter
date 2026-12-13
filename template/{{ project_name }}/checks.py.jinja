@@ -9,6 +9,9 @@ A SITE_URL without host or HTTPS produces login links that fail or use plain HTT
 {% if "microsoft" in login %}
 Entra placeholders let django-auth-adfs load but send every Microsoft login to no tenant.
 {% endif %}
+{% if account_identity == "configurable" %}
+An ACCOUNT_IDENTITY other than username or email would name accounts by username unnoticed.
+{% endif %}
 """
 
 {% if site_url %}
@@ -104,6 +107,20 @@ def check_entra(app_configs, **kwargs) -> list[checks.CheckMessage]:
             f"Microsoft Entra ID is not configured: {', '.join(missing)}.",
             hint="Set the variables from the app registration in Entra ID.",
             id="settings.E003",
+        )
+    ]
+{% endif %}
+{% if account_identity == "configurable" %}
+
+
+def check_account_identity(app_configs, **kwargs) -> list[checks.CheckMessage]:
+    if settings.ACCOUNT_IDENTITY in ("username", "email"):
+        return []
+    return [
+        checks.Error(
+            f"ACCOUNT_IDENTITY must be username or email, not {settings.ACCOUNT_IDENTITY!r}.",
+            hint="Set ACCOUNT_IDENTITY before the first account exists.",
+            id="settings.E005",
         )
     ]
 {% endif %}

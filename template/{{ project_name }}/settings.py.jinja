@@ -51,10 +51,20 @@ INTERNAL_IPS: list[str] = env.list("INTERNAL_IPS", default=[])
 CSRF_TRUSTED_ORIGINS: list[str] = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 {% if site_url %}
 
-# The public origin, such as https://shop.example. Mailed links start with it.
+# The public origin, such as https://shop.example.{% if "magic_link" in login %} Mailed links start with it.{% endif +%}
+{% if "passkey" in login %}
+# Passkeys are bound to its host; a passkey made for one host signs in nowhere else.
+{% endif %}
 # The request's Host header is no substitute, because a client can set it.
 # checks.check_site_url reports settings.E004 for anything but an HTTPS origin outside DEBUG.
 SITE_URL = env.str("SITE_URL", default="http://localhost:8000" if DEBUG else "").rstrip("/")
+{% endif %}
+{% if account_identity == "configurable" %}
+
+# What identifies an account: "username", or "email" for an address; settings.E005 checks it.
+# User.USERNAME_FIELD follows it. Choose before the first account; ithibati.E002 stops migrate
+# when accounts lack the field it names.
+ACCOUNT_IDENTITY = env.str("ACCOUNT_IDENTITY", default="username")
 {% endif %}
 
 # HTTPS behind the TLS proxy
@@ -91,7 +101,12 @@ else:
 # Application definition
 # https://docs.djangoproject.com/en/6.1/ref/settings/#installed-apps
 INSTALLED_APPS = [
+{% if "passkey" in login %}
+    # In place of django.contrib.admin: its site signs in with a passkey.
+    "ithibati.apps.AdminConfig",
+{% else %}
     "django.contrib.admin",
+{% endif %}
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.messages",
@@ -120,6 +135,10 @@ INSTALLED_APPS += [
 
 # Our apps
 INSTALLED_APPS += ["{{ project_name }}"]
+{% if "passkey" in login %}
+# After the project, so its templates in templates/ithibati/ replace the package's pages.
+INSTALLED_APPS += ["ithibati"]
+{% endif %}
 
 # A project model from the start: swapping it after the first migration breaks the history.
 AUTH_USER_MODEL = "{{ project_name }}.User"
@@ -210,7 +229,12 @@ DATABASES = {"default": sqlite_config(SQLITE_PATH.parent, file_name=SQLITE_PATH.
 # Authentication backends
 # https://docs.djangoproject.com/en/6.1/ref/settings/#authentication-backends
 AUTHENTICATION_BACKENDS = [
+{% if "passkey" in login %}
+    # Passkeys alone: every password is unusable, so ModelBackend would admit nobody.
+    "ithibati.backends.PasskeyBackend",
+{% else %}
     "django.contrib.auth.backends.ModelBackend",
+{% endif %}
 {% if "microsoft" in login %}
     "django_auth_adfs.backend.AdfsAuthCodeBackend",
 {% endif %}
@@ -219,11 +243,25 @@ AUTHENTICATION_BACKENDS = [
     "{{ project_name }}.magic_link_backend.MagicLinkBackend",
 {% endif %}
 ]
-{% if login %}
+{% if login_view %}
 
 # The methods the login page offers. Each needs its library and URLs, so Copier sets this list.
 LOGIN_METHODS = {{ login | tojson }}
 LOGIN_URL = "login"
+{% endif %}
+{% if "passkey" in login %}
+
+# Passkey accounts through django-ithibati
+# https://django-ithibati.readthedocs.io/en/latest/settings.html
+ITHIBATI = {
+    "ORIGIN": SITE_URL,
+    "RP_NAME": "{{ project_name }}",
+    # The pages extend this template; templates/ithibati/ holds their Tailwind versions.
+    "BASE_TEMPLATE": "base.html",
+}
+LOGIN_URL = "ithibati:login"
+{% endif %}
+{% if login %}
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
 {% endif %}
@@ -314,7 +352,12 @@ STORAGES = {
     },
     # Writes .br, .gz and .zstd copies next to each hashed file. file_serving.py serves them.
     "staticfiles": {
+{% if "passkey" in login %}
+        # Also rewrites the imports of ithibati's *.mjs modules to hashed names.
+        "BACKEND": "{{ project_name }}.storage.HashedStaticFilesStorage",
+{% else %}
         "BACKEND": "servestatic.storage.CompressedManifestStaticFilesStorage",
+{% endif %}
     },
 }
 # Hashed names only: a ten-year cache never serves a stale file. A reference that bypasses the
@@ -341,7 +384,12 @@ DEFAULT_FROM_EMAIL = env.str(
 SERVER_EMAIL = env.str(
     "SERVER_EMAIL", default=vars().get("SERVER_EMAIL", global_settings.SERVER_EMAIL)
 )
-{% if "magic_link" not in login %}
+{% if account_identity == "configurable" %}
+
+# Only addressed accounts send mail, and ithibati.E001 refuses a development backend for them.
+# Django's mail.E001 would stop a start with console: for accounts named by username too.
+SILENCED_SYSTEM_CHECKS = ["mail.E001"]
+{% elif "magic_link" not in login and account_identity != "email" %}
 
 # The project sends no email, so Django's mail.E001 would stop the start without EMAIL_URL.
 # Once the project sends email, remove the entry and set EMAIL_URL to a mail server in

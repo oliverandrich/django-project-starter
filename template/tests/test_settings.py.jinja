@@ -149,8 +149,8 @@ class ProxyCsrfTest(TestCase):
 
 
 class MailCheckSettingTest(SimpleTestCase):
-{% if "magic_link" in login %}
-    def test_magic_links_keep_the_production_mail_check(self):
+{% if "magic_link" in login or account_identity == "email" %}
+    def test_mailed_links_keep_the_production_mail_check(self):
         self.assertNotIn("mail.E001", evaluate_settings().get("SILENCED_SYSTEM_CHECKS", []))
 {% else %}
     def test_without_magic_links_a_development_mail_backend_passes(self):

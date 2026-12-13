@@ -1,7 +1,17 @@
+{% if "passkey" in login %}
+import secrets
+
+{% endif %}
 from django.conf import settings
+{% if "passkey" in login %}
+from django.contrib.auth.base_user import AbstractBaseUser
+{% endif %}
 from django.test import runner
 from django.test.utils import override_settings
 from django_rich.test import RichRunner
+{% if "passkey" in login %}
+from model_bakery import baker
+{% endif %}
 
 
 def suite_settings() -> override_settings:
@@ -17,7 +27,36 @@ def suite_settings() -> override_settings:
         STORAGES={**settings.STORAGES, "staticfiles": staticfiles},
         TASKS={**settings.TASKS, "default": immediate},
         SECURE_SSL_REDIRECT=False,
+{% if "passkey" in login %}
+        BAKER_CUSTOM_CLASS="{{ project_name }}.test_runner.Baker",
+        # Outside DEBUG, SITE_URL has no default; ithibati needs an origin for its links.
+        ITHIBATI={**settings.ITHIBATI, "ORIGIN": "https://testserver"},
+{% endif %}
     )
+{% if "passkey" in login %}
+
+
+class Baker(baker.Baker):
+    """Gives a new account the identifier USERNAME_FIELD names.
+
+    Both identifier fields are nullable, and model_bakery leaves nullable fields empty.
+    """
+
+    def make(self, *args, **attrs):
+        return super().make(*args, **self._identified(attrs))
+
+    def prepare(self, *args, **attrs):
+        return super().prepare(*args, **self._identified(attrs))
+
+    def _identified(self, attrs: dict) -> dict:
+        if not issubclass(self.model, AbstractBaseUser):
+            return attrs
+        field = self.model.USERNAME_FIELD
+        if field in attrs:
+            return attrs
+        name = secrets.token_hex(8)
+        return {field: f"{name}@example.org" if field == "email" else name, **attrs}
+{% endif %}
 
 
 def _use_suite_settings(*args):

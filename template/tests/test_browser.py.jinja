@@ -1,6 +1,8 @@
+{% if "passkey" not in login %}
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 
+{% endif %}
 from tests.browser import BrowserTestCase
 
 
@@ -15,6 +17,7 @@ class HomePageTest(BrowserTestCase):
             self.page.evaluate("htmx.ajax('POST', '/', {swap: 'none'})")
         # 405 comes from the view, so CsrfViewMiddleware let the request through.
         self.assertEqual(response.value.status, 405)
+{% if "passkey" not in login %}
 
 
 class AdminPageTest(BrowserTestCase):
@@ -28,3 +31,4 @@ class AdminPageTest(BrowserTestCase):
         self.page.wait_for_url(self.url(reverse("admin:index")))
         self.page.goto(self.url(reverse(f"admin:{user_model._meta.app_label}_user_changelist")))
         self.page.get_by_role("link", name="admin", exact=True).wait_for()
+{% endif %}

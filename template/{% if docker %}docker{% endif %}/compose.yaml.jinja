@@ -6,7 +6,7 @@
 {% if site_url %}
 #   SITE_URL=https://<the site's host name>
 {% endif %}
-{% if "magic_link" in login %}
+{% if "magic_link" in login or account_identity == "email" %}
 #   EMAIL_URL=smtp://...?_default_from_email=<sender address>
 {% endif %}
 {% if "microsoft" in login %}

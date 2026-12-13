@@ -1,0 +1,82 @@
+{% extends "registration/card.html" %}
+
+{% block title %}{% translate "Invitations" %}{% endblock %}
+
+{% block width %}max-w-xl{% endblock %}
+
+{% block heading %}{% translate "Invitations" %}{% endblock %}
+
+{% block card %}
+    {% include "ithibati/_assets.html" %}
+    {% if sent_to %}
+        <p id="invitation-sent" role="status" class="rounded-md bg-white p-3 dark:bg-gray-900">
+            {% blocktranslate %}The invitation went to {{ sent_to }}.{% endblocktranslate %}
+        </p>
+    {% elif link %}
+        <div class="flex flex-col gap-2 rounded-md bg-white p-3 dark:bg-gray-900">
+            {% if failed_to %}
+                <p class="text-red-600 dark:text-red-400">
+                    {% blocktranslate %}The mail did not go out to {{ failed_to }}. Send this link yourself.{% endblocktranslate %}
+                </p>
+            {% endif %}
+            <p class="text-sm text-gray-600 dark:text-gray-400">{% translate "Send this link to the person. It is shown only now and works once." %}</p>
+            <p class="font-mono break-all">{{ link }}</p>
+        </div>
+    {% endif %}
+    <form method="post" class="flex flex-col gap-3">
+        {% csrf_token %}
+        {% for error in form.non_field_errors %}<p class="text-red-600 dark:text-red-400">{{ error }}</p>{% endfor %}
+        {% if form.identifier %}
+            <label class="flex flex-col gap-1">
+                <span>{{ form.identifier.label }}</span>
+                <input id="{{ form.identifier.id_for_label }}"
+                       name="identifier"
+                       type="email"
+                       autocomplete="off"
+                       required
+                       maxlength="254"
+                       value="{{ form.identifier.value|default:'' }}"
+                       class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900">
+            </label>
+            {% for error in form.identifier.errors %}<p class="text-red-600 dark:text-red-400">{{ error }}</p>{% endfor %}
+        {% endif %}
+        <label class="flex flex-col gap-1">
+            <span>{{ form.note.label }}</span>
+            <input id="{{ form.note.id_for_label }}"
+                   name="note"
+                   {% if form.note.field.required %}required{% endif %}
+                   maxlength="500"
+                   value="{{ form.note.value|default:'' }}"
+                   class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900">
+        </label>
+        {% for error in form.note.errors %}<p class="text-red-600 dark:text-red-400">{{ error }}</p>{% endfor %}
+        <div>
+            <button class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+                {% translate "Create an invitation" %}
+            </button>
+        </div>
+    </form>
+    <h2 class="mt-4 text-lg font-semibold">{% translate "Open invitations" %}</h2>
+    <ul class="flex flex-col divide-y divide-gray-300 dark:divide-gray-600">
+        {% for invitation in pending %}
+            <li class="flex items-center justify-between gap-2 py-3">
+                <div>
+                    <p>{{ invitation.identifier|default:invitation.note }}</p>
+                    {% if invitation.identifier and invitation.note %}
+                        <p class="text-sm text-gray-600 dark:text-gray-400">{{ invitation.note }}</p>
+                    {% endif %}
+                    <p class="text-sm text-gray-600 dark:text-gray-400">
+                        {% blocktranslate with date=invitation.expires_at|date:"SHORT_DATETIME_FORMAT" %}Expires {{ date }}{% endblocktranslate %}
+                        {% if invitation.invited_by and invitation.invited_by != user %}· {{ invitation.invited_by }}{% endif %}
+                    </p>
+                </div>
+                <form method="post" action="{% url 'ithibati:withdraw_invitation' invitation.pk %}">
+                    {% csrf_token %}
+                    <button class="cursor-pointer text-sm text-red-600 hover:underline dark:text-red-400">{% translate "Withdraw" %}</button>
+                </form>
+            </li>
+        {% empty %}
+            <li class="py-3 text-gray-600 dark:text-gray-400">{% translate "No open invitations." %}</li>
+        {% endfor %}
+    </ul>
+{% endblock card %}

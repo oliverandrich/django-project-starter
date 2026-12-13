@@ -29,7 +29,7 @@ trap finish EXIT
 {% if site_url %}
     echo "SITE_URL=https://app.example.org"
 {% endif %}
-{% if "magic_link" in login %}
+{% if "magic_link" in login or account_identity == "email" %}
     echo "EMAIL_URL=smtp://mail.example.org?_default_from_email=app@example.org"
 {% endif %}
 {% if "microsoft" in login %}

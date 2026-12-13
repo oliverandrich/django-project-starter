@@ -1,0 +1,20 @@
+"""Static file storage: servestatic's compressed manifest storage for native JavaScript modules."""
+
+from servestatic.storage import CompressedManifestStaticFilesStorage
+
+
+class HashedStaticFilesStorage(CompressedManifestStaticFilesStorage):
+    """Rewrites import statements in *.mjs modules, such as ithibati's, to hashed names.
+
+    SERVESTATIC_KEEP_ONLY_HASHED_FILES removes the unhashed copies, so an import of an
+    unhashed name would answer 404.
+    """
+
+    support_js_module_import_aggregation = True
+
+    def __init__(self, *args, **kwargs):
+        # Django rewrites imports in *.js files only, and the modules are *.mjs.
+        # The stubs omit Django's private attribute.
+        _extension, module_imports = self._js_module_import_aggregation_patterns  # ty: ignore[missing-attribute]
+        self.patterns = (*self.patterns, ("*.mjs", module_imports))
+        super().__init__(*args, **kwargs)

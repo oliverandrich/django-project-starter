@@ -10,11 +10,14 @@ The import above describes the project this template generates. Its `<package>` 
 This repository is a [Copier](https://copier.readthedocs.io/) template.
 
 - `copier.yml` holds the questions: `project_name`, `database`, `background_tasks`, `login`,
-  `docker`, `live_updates`, `daisy_ui`, `license`, `author` and `copyright_year`.
+  `account_identity`, `docker`, `live_updates`, `daisy_ui`, `license`, `author` and `copyright_year`.
+  `account_identity` is asked only with `login=["passkey"]`; passkeys exclude every other method.
   `live_updates` is asked only with `database=postgresql`; SQLite has no LISTEN/NOTIFY.
   `login` is a multiselect; templates test it with `{% if "magic_link" in login %}`.
 - `site_url` in `copier.yml` is computed from `login` and never asked (`when: false`).
   Templates test it for `SITE_URL` and its check, not the login method itself.
+- `login_view` is computed likewise: true for any login method but passkeys.
+  It gates the project's own `login.py`, its template and its catalogue entries.
 - `template/` holds the generated project. Nothing outside it reaches a project.
 - `_tasks` in `copier.yml` runs `.mise/tasks/license --fix` after generation, unless proprietary.
   Copier needs `--trust` for that, and the template tests pass `unsafe=True`.
@@ -33,10 +36,10 @@ This repository is a [Copier](https://copier.readthedocs.io/) template.
 `mise run test-template` generates projects through Copier's Python API and checks them.
 `mise run lint` runs ruff on `template_tests/` and on the plain Python files under `template/`.
 The `.jinja` files are not valid Python, so ruff and ty check them only in a
-generated project. The template workflow does that for seven answer combinations: all on,
-all off, each part except `daisy_ui` alone and SQLite.
+generated project. The template workflow does that for nine answer combinations: all on,
+all off, each part except `daisy_ui` alone, SQLite, and passkeys with `email` and `configurable`.
 `docker` stays on in every combination but all off.
-The all-on and SQLite combinations also build the image and run `docker/smoke-test.sh`.
+The all-on, SQLite and passkey `email` combinations also build the image and run `docker/smoke-test.sh`.
 
 Two workflows exist:
 

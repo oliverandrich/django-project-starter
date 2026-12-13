@@ -7,13 +7,13 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-{% if login %}
+{% if login_view %}
 from django.contrib.auth.views import LogoutView
 {% endif %}
 from django.urls import include, path, re_path
 from django.views.generic import TemplateView
 
-{% if login %}
+{% if login_view %}
 from {{ project_name }} import login
 {% endif %}
 {% if "magic_link" in login %}
@@ -24,9 +24,13 @@ from {{ project_name }}.views import serve_static
 urlpatterns = [
     # Our urls
     path("", TemplateView.as_view(template_name="base.html")),
-{% if login %}
+{% if login_view %}
     path("login/", login.LoginView.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),
+{% endif %}
+{% if "passkey" in login %}
+    # Sign-in, invitations, passkeys and recovery codes; see django-ithibati's docs.
+    path("", include("ithibati.urls")),
 {% endif %}
 {% if "microsoft" in login %}
     # Entra ID sign-in; the app registration's redirect URI is /oauth2/callback.

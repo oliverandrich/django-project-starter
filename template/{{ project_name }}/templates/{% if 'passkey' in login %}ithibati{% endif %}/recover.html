@@ -1,0 +1,35 @@
+{% extends "registration/card.html" %}
+
+{% block title %}{% translate "Sign in with a recovery code" %}{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block card %}
+    {% include "ithibati/_assets.html" %}
+    {% if recovery_codes %}
+        <h1 class="text-2xl font-semibold">{% translate "Save your new recovery codes" %}</h1>
+        <p>{% translate "That was your last code. Each new code signs you in once; they are shown only now." %}</p>
+        {% include "ithibati/_codes.html" %}
+    {% else %}
+        {# Not boosted: signing in changes the whole page. #}
+        <form method="post" hx-boost="false" class="flex flex-col gap-3">
+            {% csrf_token %}
+            <h1 class="text-2xl font-semibold">{% translate "Sign in with a recovery code" %}</h1>
+            <input type="hidden" name="next" value="{{ next }}">
+            <label class="flex flex-col gap-1">
+                <span>{% translate "Recovery code" %}</span>
+                <input id="{{ form.code.id_for_label }}"
+                       name="code"
+                       autocomplete="one-time-code"
+                       autocapitalize="none"
+                       spellcheck="false"
+                       required
+                       class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 font-mono dark:border-gray-600 dark:bg-gray-900">
+            </label>
+            {% for error in form.code.errors %}<p class="text-red-600 dark:text-red-400">{{ error }}</p>{% endfor %}
+            <button class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-center font-medium text-white hover:bg-blue-700">
+                {% translate "Sign in" %}
+            </button>
+        </form>
+    {% endif %}
+{% endblock card %}
