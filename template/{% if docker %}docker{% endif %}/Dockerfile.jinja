@@ -48,6 +48,11 @@ FROM python-base AS builder-base
 WORKDIR /app
 COPY . /app
 
+# Installs the project itself, editable from /app, so its metadata carries the version.
+# The build context holds no .git, so the release workflow passes the tag's version.
+ARG VERSION=0.0.0
+RUN SETUPTOOLS_SCM_PRETEND_VERSION=$VERSION uv sync --all-extras --frozen --no-dev
+
 # Build static files. The build has no runtime settings.
 # A project's system checks on them would fail here.
 # The entrypoint's `check --deploy` runs them at start.
