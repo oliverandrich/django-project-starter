@@ -224,6 +224,8 @@ Every worker runs a scheduler.
 This section covers the project's wiring.
 
 `broadcast(topic, data)` sends after the current transaction commits; a rollback sends nothing.
+`broadcast(..., immediate=True)` sends at once, even if the transaction rolls back.
+It needs the setting `IMMEDIATE_DATABASE`; see [Sending now](https://django-pg-sse.readthedocs.io/en/latest/sending-now.html).
 Render HTML from a template partial, such as `render_to_string("chat.html#message", context)`.
 A page opens one stream for all its topics: `hx-sse:connect="{% url 'pg_sse:stream' %}?topic=a&topic=b"`.
 htmx swaps each message; elements with `hx-swap-oob` or `<hx-partial>` update the page anywhere.
@@ -242,6 +244,7 @@ broadcast(f"room:{room.pk}", html)
 
 `broadcast_json(topic, value, event="name")` sends JSON in a named event for client code.
 htmx dispatches it as a DOM event on the stream element; `event.detail.data` holds the JSON.
+Event names starting with `pg-sse:` are reserved for the package.
 
 `can_subscribe()` in `<package>/events.py` decides who may read a topic.
 `public:…` is open to everyone, `user:<id>` to that user; every other kind stays closed.
