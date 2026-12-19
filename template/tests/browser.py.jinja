@@ -3,12 +3,18 @@
 import os
 from importlib import import_module
 from unittest import mock
+{% if live_updates %}
+from urllib.parse import urlsplit
+{% endif %}
 
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings, tag
-from playwright.sync_api import sync_playwright
+{% if live_updates %}
+from django.urls import reverse
+{% endif %}
+from playwright.sync_api import Page, sync_playwright
 from {{ project_name }}.models import User
 
 
@@ -20,6 +26,12 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
     An uncaught error on the page or a Content Security Policy violation fails the test.
     """
+{% if live_updates %}
+
+    # The live server speaks WSGI and cannot stream. A stream request there would start a
+    # django-pg-sse hub in the test process, whose connections block dropping the test database.
+    block_streams = True
+{% endif %}
 
     @classmethod
     def setUpClass(cls):
@@ -35,25 +47,43 @@ class BrowserTestCase(StaticLiveServerTestCase):
         cls.addClassCleanup(cls.browser.close)
 
     def setUp(self):
-        # LocaleMiddleware follows the browser's language; the tests look for English labels.
-        self.context = self.browser.new_context(locale="en-US")
-        self.page = self.context.new_page()
-        self.page.set_default_timeout(10_000)
         self.page_errors: list[str] = []
-        self.page.on("pageerror", lambda error: self.page_errors.append(str(error)))
         self.csp_violations: list[str] = []
-        self.context.expose_function(
+        self.pages: list[Page] = []
+        self.page = self.new_page()
+        self.context = self.page.context
+
+    def new_page(self) -> Page:
+        """A page in a context of its own, such as for a second user, with the same checks."""
+        # LocaleMiddleware follows the browser's language; the tests look for English labels.
+        context = self.browser.new_context(locale="en-US")
+{% if live_updates %}
+        if self.block_streams:
+            stream = reverse("pg_sse:stream")
+            context.route(lambda url: urlsplit(url).path == stream, lambda route: route.abort())
+{% endif %}
+        context.expose_function(
             "reportCspViolation", lambda violation: self.csp_violations.append(violation)
         )
-        self.context.add_init_script(
+        context.add_init_script(
             "document.addEventListener('securitypolicyviolation', (event) =>"
             " reportCspViolation(`${event.violatedDirective} ${event.blockedURI}`))"
         )
+        page = context.new_page()
+        page.set_default_timeout(10_000)
+        page.on("pageerror", lambda error: self.page_errors.append(str(error)))
+        self.pages.append(page)
+        return page
 
     def tearDown(self):
-        # A round trip delivers the violation reports the page sent after the test's last call.
-        self.page.evaluate("new Promise((resolve) => setTimeout(resolve))")
-        self.context.close()
+        try:
+            for page in self.pages:
+                if not page.is_closed():
+                    # A round trip delivers the violation reports the page sent after its last call.
+                    page.evaluate("new Promise((resolve) => setTimeout(resolve))")
+        finally:
+            for page in self.pages:
+                page.context.close()
         self.assertEqual(self.page_errors, [])
         self.assertEqual(self.csp_violations, [])
 

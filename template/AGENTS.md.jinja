@@ -362,7 +362,10 @@ Browser tests drive Chromium through Playwright and carry the tag `browser`.
 `uv run python -m playwright install chromium` downloads the browser once.
 They subclass `tests.browser.BrowserTestCase`, which fails a test on any uncaught page error.
 Test a change to a template, CSS or JavaScript there; the test client sees no htmx.
-
+`new_page()` opens a page in a context of its own, such as for a second user, with the same checks.
+{% endraw %}{% if live_updates %}{% raw %}The live server speaks WSGI and cannot stream, so `BrowserTestCase` aborts requests to `/events/`.
+A test of a stream runs against `manage.py serve` and sets `block_streams = False`.
+{% endraw %}{% endif %}{% raw %}
 Tests of the page infrastructure, such as htmx, CSRF, the CSP and the login, use `tests/urls.py`.
 It adds a page at `/` that renders `base.html`, so the project may serve anything at its own `/`.
 `tests/test_views.py` tests the project's own start page.

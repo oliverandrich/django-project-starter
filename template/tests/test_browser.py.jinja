@@ -1,7 +1,7 @@
 {% if "passkey" not in login %}
 from django.urls import reverse
-
 {% endif %}
+
 from tests.browser import BrowserTestCase
 {% if "passkey" not in login %}
 from {{ project_name }}.models import User
@@ -19,6 +19,11 @@ class HomePageTest(BrowserTestCase):
             self.page.evaluate("htmx.ajax('POST', '/', {swap: 'none'})")
         # 405 comes from the view, so CsrfViewMiddleware let the request through.
         self.assertEqual(response.value.status, 405)
+
+    def test_a_test_may_close_a_page_it_opened(self):
+        # tearDown still closes the other pages and runs the checks.
+        other = self.new_page()
+        other.context.close()
 {% if "passkey" not in login %}
 
 
