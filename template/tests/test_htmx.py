@@ -3,11 +3,12 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 VENDORED = ("vendor/htmx/htmx.min.js", "vendor/htmx/ext/hx-sse.min.js")
 
 
+@override_settings(ROOT_URLCONF="tests.urls")
 class HtmxTest(TestCase):
     def test_home_page_loads_the_vendored_scripts(self):
         response = self.client.get("/")

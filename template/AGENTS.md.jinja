@@ -363,6 +363,10 @@ Browser tests drive Chromium through Playwright and carry the tag `browser`.
 They subclass `tests.browser.BrowserTestCase`, which fails a test on any uncaught page error.
 Test a change to a template, CSS or JavaScript there; the test client sees no htmx.
 
+Tests of the page infrastructure, such as htmx, CSRF, the CSP and the login, use `tests/urls.py`.
+It adds a page at `/` that renders `base.html`, so the project may serve anything at its own `/`.
+`tests/test_views.py` tests the project's own start page.
+
 ## Production
 
 {% endraw %}{% if docker %}{% raw %}The Docker image runs `manage.py serve`, granian over ASGI on port 8000, and migrates on start.

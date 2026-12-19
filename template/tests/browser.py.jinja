@@ -7,12 +7,14 @@ from unittest import mock
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
-from django.test import tag
+from django.test import override_settings, tag
 from playwright.sync_api import sync_playwright
 from {{ project_name }}.models import User
 
 
 @tag("browser")
+# The login redirects to /, which tests.urls keeps a page whatever the project serves there.
+@override_settings(ROOT_URLCONF="tests.urls")
 class BrowserTestCase(StaticLiveServerTestCase):
     """One Chromium page per test.
 
