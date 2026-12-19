@@ -1,9 +1,11 @@
 {% if "passkey" not in login %}
-from django.contrib.auth import get_user_model
 from django.urls import reverse
 
 {% endif %}
 from tests.browser import BrowserTestCase
+{% if "passkey" not in login %}
+from {{ project_name }}.models import User
+{% endif %}
 
 
 class HomePageTest(BrowserTestCase):
@@ -22,13 +24,12 @@ class HomePageTest(BrowserTestCase):
 
 class AdminPageTest(BrowserTestCase):
     def test_a_superuser_reaches_the_user_list(self):
-        user_model = get_user_model()
-        user_model.objects.create_superuser("admin", "admin@example.com", "a-long-password")
+        User.objects.create_superuser("admin", "admin@example.com", "a-long-password")
         self.page.goto(self.url(reverse("admin:login")))
         self.page.get_by_label("Username").fill("admin")
         self.page.get_by_label("Password").fill("a-long-password")
         self.page.get_by_role("button", name="Log in").click()
         self.page.wait_for_url(self.url(reverse("admin:index")))
-        self.page.goto(self.url(reverse(f"admin:{user_model._meta.app_label}_user_changelist")))
+        self.page.goto(self.url(reverse(f"admin:{User._meta.app_label}_user_changelist")))
         self.page.get_by_role("link", name="admin", exact=True).wait_for()
 {% endif %}

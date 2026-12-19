@@ -5,13 +5,13 @@ import io
 
 from cryptography.hazmat.primitives import serialization
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import override_settings
 from ithibati.testing import enrol
 from model_bakery import baker
 
 from tests.browser import BrowserTestCase
+from {{ project_name }}.models import User
 
 AUTHENTICATOR = {
     "protocol": "ctap2",
@@ -72,7 +72,7 @@ class PasskeyTest(BrowserTestCase):
         out = io.StringIO()
         call_command("claim", stdout=out)
         self.page.goto(out.getvalue().strip())
-        email = get_user_model().USERNAME_FIELD == "email"
+        email = User.USERNAME_FIELD == "email"
         self.page.fill("#username", "chief@example.org" if email else "chief")
         self.page.click("[data-passkey-form] button")
         self.page.wait_for_selector("[data-registered]:not([hidden])")
@@ -93,7 +93,7 @@ class PasskeyTest(BrowserTestCase):
 
     def test_a_passkey_sign_in_opens_the_admin(self):
         # A passkey sign-in counts as the confirmation the admin asks for.
-        self.holds_passkey_of(baker.make(get_user_model(), is_staff=True, is_superuser=True))
+        self.holds_passkey_of(baker.make(User, is_staff=True, is_superuser=True))
         self.page.goto(self.url("/login/?next=/admin/"))
         self.page.wait_for_url(self.url("/admin/"))
         self.assertIn("Site administration", self.page.title())

@@ -6,24 +6,25 @@ from django.test import SimpleTestCase, TestCase
 from model_bakery import baker
 
 from tests.utils import PACKAGE
+from {{ project_name }}.models import User
 
 
 class UserModelTest(SimpleTestCase):
     def test_user_model_is_the_project_model(self):
         # A later switch of AUTH_USER_MODEL breaks the migration history.
-        user_model = get_user_model()
-        self.assertEqual(user_model._meta.label, f"{PACKAGE}.User")
-        self.assertTrue(issubclass(user_model, AbstractUser))
+        self.assertIs(get_user_model(), User)
+        self.assertEqual(User._meta.label, f"{PACKAGE}.User")
+        self.assertTrue(issubclass(User, AbstractUser))
 
     def test_user_model_is_in_the_admin(self):
-        self.assertTrue(admin.site.is_registered(get_user_model()))
+        self.assertTrue(admin.site.is_registered(User))
 
 
 class UserEmailTest(TestCase):
     def test_an_address_belongs_to_one_account_whatever_its_case(self):
-        baker.make(get_user_model(), email="kim@customer.example")
+        baker.make(User, email="kim@customer.example")
         with self.assertRaises(IntegrityError):
-            baker.make(get_user_model(), email="Kim@Customer.example")
+            baker.make(User, email="Kim@Customer.example")
 
     def test_accounts_without_an_address_do_not_collide(self):
-        baker.make(get_user_model(), email="", _quantity=2)
+        baker.make(User, email="", _quantity=2)

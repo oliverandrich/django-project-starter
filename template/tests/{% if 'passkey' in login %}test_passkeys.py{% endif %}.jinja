@@ -8,7 +8,6 @@ from unittest import mock
 
 from django.conf import settings
 from django.contrib import admin
-from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
@@ -16,6 +15,7 @@ from django.urls import reverse
 from ithibati.testing import sign_in_confirmed
 from model_bakery import baker
 from tests.utils import evaluate_settings
+from {{ project_name }}.models import User
 {% if account_identity == "configurable" %}
 
 from {{ project_name }} import checks
@@ -24,7 +24,7 @@ from {{ project_name }} import checks
 
 def identifier(name: str) -> str:
     """An identifier of the form USERNAME_FIELD names."""
-    return f"{name}@example.org" if get_user_model().USERNAME_FIELD == "email" else name
+    return f"{name}@example.org" if User.USERNAME_FIELD == "email" else name
 
 
 class ClaimTest(TestCase):
@@ -62,7 +62,7 @@ class PagesTest(TestCase):
         self.assertContains(response, "ithibati/ithibati.mjs")
 
     def test_an_account_reaches_its_pages(self):
-        sign_in_confirmed(self.client, baker.make(get_user_model()))
+        sign_in_confirmed(self.client, baker.make(User))
         for name in ("passkeys", "recovery_codes", "invitations"):
             with self.subTest(name):
                 response = self.client.get(reverse(f"ithibati:{name}"))
@@ -70,7 +70,7 @@ class PagesTest(TestCase):
 
 {% if live_updates %}
     def test_signing_out_everywhere_closes_the_accounts_streams(self):
-        user = baker.make(get_user_model())
+        user = baker.make(User)
         sign_in_confirmed(self.client, user)
         with mock.patch("{{ project_name }}.events.close_streams") as close_streams:
             self.client.post(reverse("ithibati:end_sessions"))
@@ -79,25 +79,25 @@ class PagesTest(TestCase):
 {% endif %}
     def test_createsuperuser_points_to_claim(self):
         # An account made there has no passkey; claim invites the first administrator instead.
-        field = get_user_model().USERNAME_FIELD
+        field = User.USERNAME_FIELD
         with self.assertRaisesMessage(CommandError, "claim"):
             call_command("createsuperuser", interactive=False, **{field: identifier("boss")})
-        self.assertFalse(get_user_model().objects.exists())
+        self.assertFalse(User.objects.exists())
 
     def test_the_admin_adds_no_accounts(self):
         # Accounts join through an invitation; an added one would have no passkey.
-        model_admin = admin.site.get_model_admin(get_user_model())
+        model_admin = admin.site.get_model_admin(User)
         self.assertFalse(model_admin.has_add_permission(RequestFactory().get("/")))
 
 
 class IdentifierTest(TestCase):
     def test_an_account_needs_its_identifier(self):
         with self.assertRaises(ValidationError):
-            get_user_model()(username=None, email=None).full_clean(exclude=["password"])
+            User(username=None, email=None).full_clean(exclude=["password"])
 
     def test_the_identifier_is_stored_in_lower_case(self):
-        field = get_user_model().USERNAME_FIELD
-        user = get_user_model()(**{field: f" {identifier('Ada').upper()} "})
+        field = User.USERNAME_FIELD
+        user = User(**{field: f" {identifier('Ada').upper()} "})
         user.save()
         self.assertEqual(user.get_username(), identifier("ada"))
 {% if account_identity == "configurable" %}

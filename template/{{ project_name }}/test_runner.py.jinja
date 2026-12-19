@@ -3,14 +3,13 @@ import secrets
 
 {% endif %}
 from django.conf import settings
-{% if "passkey" in login %}
-from django.contrib.auth.base_user import AbstractBaseUser
-{% endif %}
 from django.test import runner
 from django.test.utils import override_settings
 from django_rich.test import RichRunner
 {% if "passkey" in login %}
 from model_bakery import baker
+
+from {{ project_name }}.models import User
 {% endif %}
 
 
@@ -49,7 +48,7 @@ class Baker(baker.Baker):
         return super().prepare(*args, **self._identified(attrs))
 
     def _identified(self, attrs: dict) -> dict:
-        if not issubclass(self.model, AbstractBaseUser):
+        if not issubclass(self.model, User):
             return attrs
         field = self.model.USERNAME_FIELD
         if field in attrs:
