@@ -3,11 +3,12 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib.staticfiles import finders
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
 VENDORED = ("vendor/htmx/htmx.min.js", "vendor/htmx/ext/hx-sse.min.js")
 
 
+@override_settings(ROOT_URLCONF="tests.urls")
 class HtmxTest(TestCase):
     def test_home_page_loads_the_vendored_scripts(self):
         response = self.client.get("/")
@@ -22,6 +23,12 @@ class HtmxTest(TestCase):
     def test_vendored_version_is_htmx_4(self):
         version = (Path(settings.BASE_DIR) / "assets/vendor/htmx/VERSION").read_text().strip()
         self.assertTrue(version.startswith("4."), version)
+
+    def test_the_page_names_an_icon(self):
+        # Without one, browsers request /favicon.ico and log a 404 on every page.
+        response = self.client.get("/")
+        self.assertContains(response, f'<link rel="icon" href="{settings.STATIC_URL}favicon.svg"')
+        self.assertIsNotNone(finders.find("favicon.svg"))
 
     def test_body_boosts_links_for_all_descendants(self):
         # htmx 4 passes attributes to descendants only with the :inherited suffix.

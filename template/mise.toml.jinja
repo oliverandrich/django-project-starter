@@ -64,8 +64,8 @@ run = "uv run python manage.py worker"
 {% endif %}
 
 [tasks.shell]
-description = "Start an interactive shell (shell_plus)"
-run = "uv run python manage.py shell_plus"
+description = "Start an interactive shell; Django imports the models"
+run = "uv run python manage.py shell"
 
 [tasks.manage]
 description = "Run manage.py for everything the other tasks don't cover"

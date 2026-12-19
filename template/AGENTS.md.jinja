@@ -33,7 +33,7 @@ mise run upgrade         # upgrade all dependencies
 {% endraw %}{% endif %}{% raw %}mise run runserver       # WSGI dev server with Tailwind; use it for breakpoint()
 mise run migrate
 mise run makemigrations
-mise run shell           # shell_plus
+mise run shell           # Django shell with the models imported
 {% endraw %}{% if background_tasks %}{% raw %}mise run worker          # run queued tasks and enqueue scheduled ones
 {% endraw %}{% endif %}{% raw %}mise run manage <args>   # any other manage.py command
 {% endraw %}{% if license != "proprietary" %}{% raw %}mise run lint            # pre-commit: ruff, ty, django-upgrade, djade, license markers
@@ -161,6 +161,7 @@ htmx 4 swaps 4xx and 5xx responses, and requests time out after 60 seconds.
 {% endraw %}{% if daisy_ui %}{% raw %}Tailwind CSS with daisyUI comes from django-tailwind-cli, which needs no Node.js.
 {% endraw %}{% else %}{% raw %}Tailwind CSS comes from django-tailwind-cli, which needs no Node.js.
 {% endraw %}{% endif %}{% raw %}`base.html` enables `hx-boost` for the whole page.
+`assets/favicon.svg` is a generic icon that `base.html` links; replace it with the project's own.
 
 The project runs on ASGI under granian, in development and production.
 Write views as sync functions unless they wait, such as a server-sent event stream.
@@ -362,6 +363,13 @@ Browser tests drive Chromium through Playwright and carry the tag `browser`.
 `uv run python -m playwright install chromium` downloads the browser once.
 They subclass `tests.browser.BrowserTestCase`, which fails a test on any uncaught page error.
 Test a change to a template, CSS or JavaScript there; the test client sees no htmx.
+`new_page()` opens a page in a context of its own, such as for a second user, with the same checks.
+{% endraw %}{% if live_updates %}{% raw %}The live server speaks WSGI and cannot stream, so `BrowserTestCase` aborts requests to `/events/`.
+A test of a stream runs against `manage.py serve` and sets `block_streams = False`.
+{% endraw %}{% endif %}{% raw %}
+Tests of the page infrastructure, such as htmx, CSRF, the CSP and the login, use `tests/urls.py`.
+It adds a page at `/` that renders `base.html`, so the project may serve anything at its own `/`.
+`tests/test_views.py` tests the project's own start page.
 
 ## Production
 
@@ -399,6 +407,8 @@ servestatic serves nothing outside `MEDIA_ROOT`.
 A `STATIC_URL` or `MEDIA_URL` with a host, such as an S3 bucket, turns that part off.
 Reference static files only through `{% static %}`; a hard-coded `/static/...` path gets a 404.
 In `DEBUG`, Django serves static files from the app directories without `collectstatic`.
+Under `manage.py serve` they carry `Cache-Control: no-cache`, so a browser fetches a rebuilt `tailwind.css` at once.
+`runserver` serves them through its own handler, without that header.
 `GRANIAN_*` environment variables configure granian, such as `GRANIAN_WORKERS`.
 granian waits for open responses when it stops, and a server-sent event stream stays open.
 `manage.py serve` therefore kills a worker that has not stopped after 5 seconds, or 1 with `--reload`.

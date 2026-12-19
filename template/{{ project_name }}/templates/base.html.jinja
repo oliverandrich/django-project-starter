@@ -6,6 +6,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="csrf-token" content="{{ csrf_token }}">
         <title>{% block title %}Home{% endblock %}</title>
+        {# Replace assets/favicon.svg with the project's own icon. #}
+        <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
         {% tailwind_css %}
         {% comment %}
             htmx 4, vendored by `mise run update-htmx`.
