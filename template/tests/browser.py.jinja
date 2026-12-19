@@ -28,8 +28,8 @@ class BrowserTestCase(StaticLiveServerTestCase):
     """
 {% if live_updates %}
 
-    # The live server speaks WSGI and cannot stream. A stream request there would start a
-    # django-pg-sse hub in the test process, whose connections block dropping the test database.
+    # The live server speaks WSGI. There django-pg-sse raises ImproperlyConfigured for a stream,
+    # so a page with a stream would receive a 500 response.
     block_streams = True
 {% endif %}
 
