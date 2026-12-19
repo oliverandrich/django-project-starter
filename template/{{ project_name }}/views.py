@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator, Iterable, Iterator
 from asgiref.sync import sync_to_async
 from django.contrib.staticfiles.views import serve
 from django.http import HttpRequest, HttpResponseBase, StreamingHttpResponse
+from django.utils.cache import patch_cache_control
 
 
 async def serve_static(request: HttpRequest, path: str) -> HttpResponseBase:
@@ -12,6 +13,10 @@ async def serve_static(request: HttpRequest, path: str) -> HttpResponseBase:
     about every such response. file_serving.py serves STATIC_ROOT outside DEBUG.
     """
     response = await sync_to_async(serve)(request, path)
+    # serve() sends Last-Modified without Cache-Control, so a browser may reuse a file
+    # heuristically, such as tailwind.css after a rebuild. A 304 keeps revalidation cheap.
+    # runserver answers /static/ in its own handler, so this applies under ASGI only.
+    patch_cache_control(response, no_cache=True)
     if isinstance(response, StreamingHttpResponse):
         content = response.streaming_content
         if isinstance(content, Iterable):

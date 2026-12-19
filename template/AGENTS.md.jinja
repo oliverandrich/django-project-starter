@@ -407,6 +407,8 @@ servestatic serves nothing outside `MEDIA_ROOT`.
 A `STATIC_URL` or `MEDIA_URL` with a host, such as an S3 bucket, turns that part off.
 Reference static files only through `{% static %}`; a hard-coded `/static/...` path gets a 404.
 In `DEBUG`, Django serves static files from the app directories without `collectstatic`.
+Under `manage.py serve` they carry `Cache-Control: no-cache`, so a browser fetches a rebuilt `tailwind.css` at once.
+`runserver` serves them through its own handler, without that header.
 `GRANIAN_*` environment variables configure granian, such as `GRANIAN_WORKERS`.
 granian waits for open responses when it stops, and a server-sent event stream stays open.
 `manage.py serve` therefore kills a worker that has not stopped after 5 seconds, or 1 with `--reload`.
