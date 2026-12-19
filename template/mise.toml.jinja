@@ -81,8 +81,12 @@ run = [
 ]
 
 [tasks.test-browser]
-description = "Run the browser tests in Chromium; `uv run python -m playwright install chromium` first"
-run = "uv run python manage.py test --tag browser"
+description = "Build tailwind.css and run the browser tests in Chromium; `uv run python -m playwright install chromium` first"
+# git ignores tailwind.css, so a fresh clone and CI have none. Tests of layout need it.
+run = [
+  "uv run python manage.py tailwind build",
+  "uv run python manage.py test --tag browser",
+]
 
 [tasks.lint]
 description = "Run pre-commit rules on all files"

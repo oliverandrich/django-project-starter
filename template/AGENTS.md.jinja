@@ -359,7 +359,7 @@ It sets the default task backend to `ImmediateBackend`, so enqueued tasks run in
 Write a failing test before a fix or a feature.
 
 Browser tests drive Chromium through Playwright and carry the tag `browser`.
-`mise run test` leaves them out; `mise run test-browser` runs only them.
+`mise run test` leaves them out; `mise run test-browser` builds `tailwind.css`, then runs only them.
 `uv run python -m playwright install chromium` downloads the browser once.
 They subclass `tests.browser.BrowserTestCase`, which fails a test on any uncaught page error.
 Test a change to a template, CSS or JavaScript there; the test client sees no htmx.

@@ -55,8 +55,9 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    # Mirrors ci.yml, which runs without the .env that bootstrap writes. DATABASE_URL names a
-    # database that does not exist yet, so bootstrap's createdb has something to create.
+    # Mirrors ci.yml, which runs without the .env and tailwind.css that bootstrap writes.
+    # DATABASE_URL names a database that does not exist yet, so bootstrap's createdb has
+    # something to create.
     env:
       SECRET_KEY: ci-only-not-secret
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/acme_shop
@@ -100,7 +101,7 @@ jobs:
           git config --global user.email "ci@example.com"
           git config --global init.defaultBranch main
           mise run bootstrap
-          rm .env
+          rm .env assets/css/tailwind.css
       - name: Lint
         run: mise run lint
       - name: Test

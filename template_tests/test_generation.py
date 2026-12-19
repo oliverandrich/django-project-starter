@@ -222,6 +222,12 @@ def test_every_documented_command_is_a_real_task(generate):
     assert missing == []
 
 
+def test_browser_tests_build_the_css_first(generate):
+    """tailwind.css is ignored by git, so CI and a fresh clone have none until a build."""
+    task = next(task for task in _mise_tasks(generate()) if task["name"] == "test-browser")
+    assert task["run"][0] == TAILWIND_BUILD
+
+
 def test_template_dependabot_skips_uv():
     """uv cannot read the placeholder pyproject.toml, so its updates would fail every week here."""
     assert UV_UPDATES not in (REPO_ROOT / ".github/dependabot.yml").read_text()

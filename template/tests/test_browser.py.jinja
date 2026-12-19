@@ -13,6 +13,12 @@ class HomePageTest(BrowserTestCase):
         self.page.goto(self.url("/"))
         self.assertTrue(self.page.evaluate("typeof htmx === 'object'"))
 
+    def test_the_stylesheet_applies(self):
+        # tailwind.css is generated and ignored by git, so a fresh checkout lacks it.
+        self.page.goto(self.url("/"))
+        display = self.page.locator("div.min-h-screen").evaluate("e => getComputedStyle(e).display")
+        self.assertEqual(display, "flex")
+
     def test_htmx_requests_pass_the_csrf_check(self):
         self.page.goto(self.url("/"))
         with self.page.expect_response(self.url("/")) as response:
