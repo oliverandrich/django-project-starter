@@ -228,12 +228,30 @@ This section covers the project's wiring.
 `broadcast(..., immediate=True)` sends at once, even if the transaction rolls back.
 It needs the setting `IMMEDIATE_DATABASE`; see [Sending now](https://django-pg-sse.readthedocs.io/en/latest/sending-now.html).
 Render HTML from a template partial, such as `render_to_string("chat.html#message", context)`.
-A page opens one stream for all its topics: `hx-sse:connect="{% url 'pg_sse:stream' %}?topic=a&topic=b"`.
+A page opens one stream for all its topics with `{% sse_attrs "a" "b" %}` from `{% load pg_sse %}`.
+`user=True` adds the topic `user:<pk>` of a logged-in user.
+The stream URL carries the position the page rendered at.
+The first connect replays the events sent since, so none is lost while the page loads.
+For an exact position, call `stream_position()` in the view before its queries and pass it as `since=`.
+An async view uses `await astream_position()`; the tag cannot query in an async context.
+See [Replay](https://django-pg-sse.readthedocs.io/en/latest/replay.html).
 htmx swaps each message; elements with `hx-swap-oob` or `<hx-partial>` update the page anywhere.
 
+```python
+from django_pg_sse import stream_position
+
+
+def room(request, pk):
+    position = stream_position()
+    messages = list(Message.objects.filter(room=pk))
+    context = {"messages": messages, "topic": f"room:{pk}", "position": position}
+    return render(request, "room.html", context)
+```
+
 ```html
-<ul id="messages"></ul>
-<div hx-sse:connect="{% url 'pg_sse:stream' %}?topic=room:{{ room.pk }}"></div>
+{% load pg_sse %}
+<ul id="messages">{% for message in messages %}<li id="message-{{ message.pk }}">{{ message.text }}</li>{% endfor %}</ul>
+<div {% sse_attrs topic since=position %}></div>
 ```
 
 ```python
