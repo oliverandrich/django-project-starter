@@ -33,7 +33,7 @@ mise run upgrade         # upgrade all dependencies
 {% endraw %}{% endif %}{% raw %}mise run runserver       # WSGI dev server with Tailwind; use it for breakpoint()
 mise run migrate
 mise run makemigrations
-mise run shell           # shell_plus
+mise run shell           # Django shell with the models imported
 {% endraw %}{% if background_tasks %}{% raw %}mise run worker          # run queued tasks and enqueue scheduled ones
 {% endraw %}{% endif %}{% raw %}mise run manage <args>   # any other manage.py command
 {% endraw %}{% if license != "proprietary" %}{% raw %}mise run lint            # pre-commit: ruff, ty, django-upgrade, djade, license markers
