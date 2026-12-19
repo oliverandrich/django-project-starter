@@ -5,10 +5,11 @@ from importlib import import_module
 from unittest import mock
 
 from django.conf import settings
-from django.contrib.auth import SESSION_KEY, get_user_model
+from django.contrib.auth import SESSION_KEY
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import tag
 from playwright.sync_api import sync_playwright
+from {{ project_name }}.models import User
 
 
 @tag("browser")
@@ -63,5 +64,5 @@ class BrowserTestCase(StaticLiveServerTestCase):
             if cookie.get("name") == settings.SESSION_COOKIE_NAME:
                 store = import_module(settings.SESSION_ENGINE).SessionStore(cookie.get("value"))
                 user_id = store.get(SESSION_KEY)
-                return get_user_model().objects.filter(pk=user_id).first()
+                return User.objects.filter(pk=user_id).first()
         return None

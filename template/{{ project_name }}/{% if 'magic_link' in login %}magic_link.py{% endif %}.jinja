@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.conf import global_settings, settings
-from django.contrib.auth import authenticate, get_user_model, login
+from django.contrib.auth import authenticate, login
 from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
 from django.core import checks
 from django.core.cache import cache
@@ -25,6 +25,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import TemplateView
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
+from {{ project_name }}.models import User
 
 # Seconds before the same account receives another link.
 RESEND_AFTER = 60
@@ -50,7 +51,7 @@ def customers() -> QuerySet:
     internal = Q()
     for domain in settings.INTERNAL_EMAIL_DOMAINS:
         internal |= Q(email__iendswith=f"@{domain}")
-    return get_user_model().objects.filter(
+    return User.objects.filter(
         ~internal,
         is_active=True,
         is_staff=False,

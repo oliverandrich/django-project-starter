@@ -5,7 +5,7 @@ import sys
 from importlib import import_module
 
 from django.conf import settings
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import make_password
 from django.core import checks, mail
 from django.core.cache import cache
@@ -15,6 +15,7 @@ from model_bakery import baker
 from sesame.utils import get_query_string
 
 from tests.utils import PACKAGE
+from {{ project_name }}.models import User
 
 magic_link = import_module(f"{PACKAGE}.magic_link")
 
@@ -23,9 +24,7 @@ magic_link = import_module(f"{PACKAGE}.magic_link")
 class MagicLinkTest(TestCase):
     def setUp(self):
         cache.clear()
-        self.user = baker.make(
-            get_user_model(), email="kim@customer.example", password=make_password(None)
-        )
+        self.user = baker.make(User, email="kim@customer.example", password=make_password(None))
 
     def request_link(self, email="kim@customer.example", **data):
         return self.client.post(reverse("magic_link_request"), {"email": email, **data})
@@ -56,12 +55,12 @@ class MagicLinkTest(TestCase):
 
     def test_staff_and_password_accounts_receive_no_link(self):
         baker.make(
-            get_user_model(),
+            User,
             email="staff@customer.example",
             is_staff=True,
             password=make_password(None),
         )
-        baker.make(get_user_model(), email="pw@customer.example", password=make_password("pw"))
+        baker.make(User, email="pw@customer.example", password=make_password("pw"))
         self.request_link("staff@customer.example")
         self.request_link("pw@customer.example")
         self.assertEqual(mail.outbox, [])
@@ -128,14 +127,14 @@ class MagicLinkTest(TestCase):
         # login() moves last_login; a second request in between must not log in.
         self.request_link()
         token = self.client.get(self.link_from_mail()).context["token"]
-        get_user_model().objects.filter(pk=self.user.pk).update(last_login="2030-01-01T00:00Z")
+        User.objects.filter(pk=self.user.pk).update(last_login="2030-01-01T00:00Z")
         response = self.client.post(reverse("magic_link_login"), {"sesame": token})
         self.assertEqual(response.status_code, 400)
 
     def test_the_backend_refuses_staff_even_with_a_valid_token(self):
         # A token from anywhere, such as a shell, must not open a staff account.
         token = get_query_string(self.user).removeprefix("?sesame=")
-        get_user_model().objects.filter(pk=self.user.pk).update(is_staff=True)
+        User.objects.filter(pk=self.user.pk).update(is_staff=True)
         self.assertIsNone(authenticate(sesame=token))
 
     def test_a_forged_token_is_refused(self):
