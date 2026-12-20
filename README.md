@@ -17,7 +17,8 @@ The starter runs on PostgreSQL by default. SQLite through dj-lite is an option f
 - django-click
 - environs\[django\]
 - heroicons
-- [granian](https://github.com/emmett-framework/granian) serving ASGI, in development and in the Docker image
+- [granian](https://github.com/emmett-framework/granian) serving ASGI in production and in the Docker image
+- [Daphne](https://github.com/django/daphne)'s `runserver` serving ASGI in development
 - PostgreSQL through psycopg 3, or SQLite through [dj-lite](https://github.com/adamghill/dj-lite); `mise run bootstrap` creates and migrates the database
 - Django's database cache, created by `migrate`; on PostgreSQL in an UNLOGGED table
 - Email through Django 6.1's `MAILERS`, configured by `EMAIL_URL` with [dj-email-url](https://github.com/migonzalvar/dj-email-url)
@@ -58,7 +59,7 @@ $ uvx copier copy --trust gh:oliverandrich/django-project-starter example_projec
 $ cd example_project
 $ mise trust          # once, so mise reads mise.toml
 $ mise run bootstrap  # .env, dependencies, database, first CSS build, git, pre-commit hook
-$ mise run debugserver
+$ mise run runserver
 ```
 
 `--data database=sqlite` uses SQLite through dj-lite instead of PostgreSQL, for a single server.
@@ -101,10 +102,7 @@ mise run migrate
 # Create database migrations
 mise run makemigrations
 
-# Start granian (ASGI), Tailwind and the task worker together; Ctrl-C stops all
-mise run debugserver
-
-# Start the WSGI development server with Tailwind, for breakpoint()
+# Start Daphne (ASGI), Tailwind and the task worker together; Ctrl-C stops all
 mise run runserver
 
 # Start the interactive django shell
@@ -128,7 +126,7 @@ mise run test-browser
 
 With a `TASKS_BACKEND` other than django_tasks_db's, `mise run worker` runs only the scheduler.
 With `DEBUG`, the worker restarts on code changes, its scheduler included.
-`debugserver` gives its tasks no stdin. Use `mise run runserver` to stop at a `breakpoint()`.
+`mise run runserver` keeps the terminal on stdin, so a `breakpoint()` in a view stops there.
 
 ## Environment Variables for Docker and your .env file
 
