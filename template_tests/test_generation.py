@@ -355,20 +355,25 @@ def test_dockerfile_runs_the_entrypoint_unbuffered(generate):
     assert "RUN python manage.py tailwind build --skip-checks" in dockerfile
 
 
-def test_debugserver_runs_server_tailwind_and_worker(generate):
-    """mise runs the dependencies in parallel, and Ctrl-C stops all of them."""
+def test_runserver_runs_daphne_tailwind_and_the_worker_in_the_terminal(generate):
+    """One task serves ASGI and keeps the terminal on stdin, so breakpoint() stops there."""
     tasks = {task["name"]: task for task in _mise_tasks(generate())}
-    assert sorted(tasks["debugserver"]["depends"]) == ["serve", "tailwind", "worker"]
+    assert tasks["runserver"]["raw"] is True
+    script = "".join(tasks["runserver"]["run"])
+    # serve_static adds Cache-Control: no-cache; Daphne's own static handler would not.
+    assert "manage.py tailwind runserver --nostatic" in script
+    assert "manage.py worker &" in script
+    assert not {"dev", "serve", "debugserver"} & tasks.keys()
 
 
-def test_without_background_tasks_debugserver_runs_server_and_tailwind(generate):
+def test_without_background_tasks_runserver_runs_no_worker(generate):
     tasks = {task["name"]: task for task in _mise_tasks(generate(background_tasks=False))}
-    assert sorted(tasks["debugserver"]["depends"]) == ["serve", "tailwind"]
+    assert "worker" not in "".join(tasks["runserver"]["run"])
     assert "worker" not in tasks
 
 
 def test_mise_disables_output_buffering(generate):
-    """debugserver pipes each task's output, and Python buffers a pipe until the process exits."""
+    """mise pipes the output of tasks that do not run raw, and Python buffers a pipe."""
     project = generate()
     _trust(project)
     listing = subprocess.run(

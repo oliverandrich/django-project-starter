@@ -14,7 +14,8 @@ _.file = ".env"
 # uv downloads a managed CPython of its own when no interpreter matches, which would quietly
 # undo the pin above. Fail instead, so a version mismatch is visible.
 UV_PYTHON_DOWNLOADS = "never"
-# debugserver pipes each task's output. Python buffers a pipe until the process exits.
+# mise pipes a task's output unless the task runs raw.
+# Python buffers a pipe until the process exits.
 PYTHONUNBUFFERED = "1"
 
 [tasks.upgrade]
@@ -32,30 +33,30 @@ description = "Create database migrations"
 run = "uv run python manage.py makemigrations"
 
 [tasks.runserver]
-description = "Start the WSGI development server with Tailwind watching; use it for breakpoint()"
-# WSGI cannot stream an async response such as server-sent events. debugserver serves ASGI.
-run = "uv run python manage.py tailwind runserver"
-
-[tasks.serve]
-description = "Serve the ASGI application with granian, restarting on code changes"
-run = "uv run python manage.py serve --reload"
+{% if background_tasks %}
+description = "Start Daphne (ASGI), Tailwind and the task worker; Ctrl-C stops all"
+{% else %}
+description = "Start Daphne (ASGI) and Tailwind; Ctrl-C stops both"
+{% endif %}
+# raw keeps the terminal on stdin, so breakpoint() stops there.
+# --nostatic leaves /static/ to serve_static, which adds Cache-Control: no-cache.
+raw = true
+{% if background_tasks %}
+# set -m puts the worker into a process group of its own, so the trap stops its children too.
+run = """
+set -m
+uv run python manage.py worker &
+worker=$!
+trap 'kill -TERM -$worker 2>/dev/null' EXIT
+uv run python manage.py tailwind runserver --nostatic
+"""
+{% else %}
+run = "uv run python manage.py tailwind runserver --nostatic"
+{% endif %}
 
 [tasks.tailwind]
 description = "Rebuild tailwind.css on template changes"
 run = "uv run python manage.py tailwind watch"
-
-[tasks.debugserver]
-{% if background_tasks %}
-description = "Start granian, Tailwind and the task worker together; Ctrl-C stops all"
-{% else %}
-description = "Start granian and Tailwind together; Ctrl-C stops both"
-{% endif %}
-# mise runs dependencies in parallel and stops all of them when one fails.
-{% if background_tasks %}
-depends = ["serve", "tailwind", "worker"]
-{% else %}
-depends = ["serve", "tailwind"]
-{% endif %}
 
 {% if background_tasks %}
 [tasks.worker]
