@@ -17,7 +17,9 @@
         {% endcomment %}
         <script src="{% static 'vendor/htmx/htmx.min.js' %}"></script>
         <script src="{% static 'vendor/htmx/ext/hx-sse.min.js' %}"></script>
-        {% django_htmx_script %}
+{% endraw %}{% if live_updates %}{% raw %}        {# Retries a stream's first connect that failed, such as during a deploy. #}
+        {% load pg_sse %}{% sse_scripts %}
+{% endraw %}{% endif %}{% raw %}        {% django_htmx_script %}
         {# A file, not an inline script: the Content Security Policy blocks inline code. #}
         <script src="{% static 'js/csrf.js' %}"></script>
         {% django_browser_reload_script %}
