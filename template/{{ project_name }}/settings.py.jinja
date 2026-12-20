@@ -160,6 +160,11 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+{% if live_updates %}
+    # Reads the stream position before the view's queries, so an event committed in between
+    # arrives in the replay of the page's first connect.
+    "django_pg_sse.middleware.StreamPositionMiddleware",
+{% endif %}
 ]
 
 # A string representing the full Python import path to your root URLconf.

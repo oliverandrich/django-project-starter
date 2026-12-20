@@ -630,6 +630,16 @@ def test_without_live_updates_nothing_names_django_pg_sse(generate):
     assert not (project / "acme_shop" / "events.py").exists()
 
 
+def test_live_updates_read_the_position_and_retry_the_first_connect(generate):
+    """The middleware reads the render position before the view; sse_scripts loads the retry."""
+    live = generate("acme_shop", live_updates=True)
+    plain = generate("other_shop", live_updates=False)
+    middleware = "django_pg_sse.middleware.StreamPositionMiddleware"
+    assert middleware in (live / "acme_shop/settings.py").read_text()
+    assert "{% sse_scripts %}" in (live / "acme_shop/templates/base.html").read_text()
+    assert "pg_sse" not in (plain / "other_shop/templates/base.html").read_text()
+
+
 def test_update_htmx_rejects_anything_but_a_4x_release(generate):
     """A dist-tag such as "latest" would vendor an unknown release; htmx 2 lacks hx-sse."""
     project = generate()
