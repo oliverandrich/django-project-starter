@@ -7,8 +7,10 @@ from cryptography.hazmat.primitives import serialization
 from django.conf import settings
 from django.core.management import call_command
 from django.test import override_settings
+from ithibati.models import RecoveryCode
 from ithibati.testing import enrol
 from model_bakery import baker
+from playwright.sync_api import expect
 
 from tests.browser import BrowserTestCase
 from {{ project_name }}.models import User
@@ -97,3 +99,23 @@ class PasskeyTest(BrowserTestCase):
         self.page.goto(self.url("/login/?next=/admin/"))
         self.page.wait_for_url(self.url("/admin/"))
         self.assertIn("Site administration", self.page.title())
+
+    def test_the_sign_in_button_is_dimmed_until_the_autofill_options_arrive(self):
+        held = []
+        self.page.route("**/auth/authentication/options/", held.append)
+        with self.page.expect_request("**/auth/authentication/options/"):
+            self.page.goto(self.url("/login/"))
+        button = self.page.locator("[data-passkey-button]")
+        expect(button).to_be_disabled()
+        expect(button).to_have_css("opacity", "0.5")
+        held[0].continue_()
+        expect(button).to_be_enabled(timeout=2_000)
+        expect(button).to_have_css("opacity", "1")
+
+    def test_the_recovery_link_keeps_the_page_to_return_to(self):
+        code = RecoveryCode.replace_for(baker.make(User))[0]
+        self.page.goto(self.url("/login/?next=/account/passkeys/"))
+        self.page.click("a[href^='/recover/']")
+        self.page.fill("input[name=code]", code)
+        self.page.click("form button")
+        self.page.wait_for_url(self.url("/account/passkeys/"))
