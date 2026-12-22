@@ -334,6 +334,15 @@ Every password is unusable, and `PasskeyBackend` is the only authentication back
 `ITHIBATI["ORIGIN"]` is `SITE_URL`; passkeys are bound to its host.
 `manage.py claim` prints an invitation for the first account, which becomes a superuser.
 Later accounts join through an invitation from `/invitations/`; the admin adds none.
+{% if background_tasks %}
+The task `prune_account_links` in `<package>/tasks.py` deletes expired invitations and address requests hourly.
+{% else %}
+Expired invitations and address requests stay in the database.
+Delete them on a schedule, such as hourly from cron, with `Invitation.objects.expired().delete()`
+and `AddressRequest.objects.expired().delete()`, both from `ithibati.models`.
+{% endif %}
+A withdrawn invitation stops working at once, but these deletions spare it until it expires.
+Accepted invitations stay as the record of who invited whom.
 `manage.py createsuperuser` refuses through `AccountManager`, since its account would have no passkey.
 `<package>/storage.py` rewrites the imports of ithibati's `*.mjs` modules to hashed names.
 `ithibati.apps.AdminConfig` replaces `django.contrib.admin`; its site signs in with a passkey.

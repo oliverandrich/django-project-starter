@@ -13,6 +13,9 @@ from django.utils import timezone
 from django_pg_sse.models import StreamEvent
 {% endif %}
 from django_tasks_db.models import DBTaskResult
+{% if "passkey" in login %}
+from ithibati.models import AddressRequest, Invitation
+{% endif %}
 from model_bakery import baker
 
 from tests.utils import PACKAGE, evaluate_settings
@@ -169,4 +172,22 @@ class PruneStreamEventsTest(TestCase):
         remaining = StreamEvent.objects.values_list("id", flat=True)
         self.assertNotIn(old.id, remaining)
         self.assertIn(recent.id, remaining)
+{% endif %}
+{% if "passkey" in login %}
+
+
+class PruneAccountLinksTest(TestCase):
+    def test_deletes_what_expired_unused_and_keeps_the_rest(self):
+        past = timezone.now() - timedelta(minutes=1)
+        future = timezone.now() + timedelta(days=1)
+        baker.make(Invitation, expires_at=past)
+        baker.make(Invitation, expires_at=past, withdrawn_at=past)
+        baker.make(AddressRequest, expires_at=past)
+        # An accepted invitation records who invited whom.
+        accepted = baker.make(Invitation, expires_at=past, accepted_at=past)
+        pending = baker.make(Invitation, expires_at=future)
+        request = baker.make(AddressRequest, expires_at=future)
+        project_tasks.prune_account_links.call()
+        self.assertCountEqual(Invitation.objects.all(), [accepted, pending])
+        self.assertCountEqual(AddressRequest.objects.all(), [request])
 {% endif %}
