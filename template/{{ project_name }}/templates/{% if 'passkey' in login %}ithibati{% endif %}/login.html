@@ -25,12 +25,14 @@
                    autocomplete="{{ field.autocomplete }}"
                    class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900">
         </label>
+        {# passkeys.mjs enables the button once a press works. #}
         <button type="button"
                 data-passkey-button
-                class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-center font-medium text-white hover:bg-blue-700">
+                class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-center font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled>
             {% translate "Sign in with a passkey" %}
         </button>
         <p class="text-red-600 empty:hidden dark:text-red-400" data-passkey-message role="status"></p>
-        <a class="text-sm text-blue-600 underline dark:text-blue-400" href="{% url 'ithibati:recover' %}">{% translate "Sign in with a recovery code" %}</a>
+        <a class="text-sm text-blue-600 underline dark:text-blue-400" href="{% url 'ithibati:recover' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% translate "Sign in with a recovery code" %}</a>
     </div>
 {% endblock card %}

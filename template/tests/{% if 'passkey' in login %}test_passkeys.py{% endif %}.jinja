@@ -61,6 +61,13 @@ class PagesTest(TestCase):
         self.assertContains(response, "data-passkey-sign-in")
         self.assertContains(response, "ithibati/ithibati.mjs")
 
+    def test_the_passkey_button_is_disabled_until_the_script_enables_it(self):
+        self.client.force_login(baker.make(User))
+        for name in ("login", "confirm"):
+            with self.subTest(name):
+                page = self.client.get(reverse(f"ithibati:{name}")).content.decode()
+                self.assertRegex(page, r"<button[^>]*data-passkey-button[^>]*\sdisabled>")
+
     def test_an_account_reaches_its_pages(self):
         sign_in_confirmed(self.client, baker.make(User))
         for name in ("passkeys", "recovery_codes", "invitations"):

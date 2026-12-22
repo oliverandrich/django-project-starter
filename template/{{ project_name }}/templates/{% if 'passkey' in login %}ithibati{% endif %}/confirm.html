@@ -21,9 +21,11 @@
              data-next="{{ next }}"
              data-refused="{% translate 'This passkey does not belong to your account.' %}"
              data-failed="{% translate 'Confirming did not work. Please try again.' %}">
+            {# passkeys.mjs enables the button once a press works. #}
             <button type="button"
                     data-passkey-button
-                    class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-center font-medium text-white hover:bg-blue-700">
+                    class="cursor-pointer rounded-md bg-blue-600 px-4 py-2 text-center font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled>
                 {% translate "Confirm with a passkey" %}
             </button>
             <p class="text-red-600 empty:hidden dark:text-red-400" data-passkey-message role="status"></p>
