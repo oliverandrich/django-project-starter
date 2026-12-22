@@ -1079,6 +1079,15 @@ def test_passkeys_bring_ithibati_and_its_pages(generate, identity):
     assert f"account_identity: {identity}" in (project / ".copier-answers.yml").read_text()
 
 
+@pytest.mark.parametrize("background_tasks", [True, False])
+def test_agents_md_names_the_pruning_of_account_links(generate, background_tasks):
+    """Without a scheduler, nothing deletes expired invitations unless the project does."""
+    project = generate("acme_shop", login=["passkey"], background_tasks=background_tasks)
+    agents = (project / "AGENTS.md").read_text()
+    assert ("The task `prune_account_links`" in agents) is background_tasks
+    assert ("Invitation.objects.expired().delete()" in agents) is not background_tasks
+
+
 def test_without_login_the_catalogue_holds_no_login_texts(generate):
     # login_view is computed; an empty list must render it false, not as the text "[]".
     catalog = (generate("acme_shop") / "acme_shop/locale/de/LC_MESSAGES/django.po").read_text()

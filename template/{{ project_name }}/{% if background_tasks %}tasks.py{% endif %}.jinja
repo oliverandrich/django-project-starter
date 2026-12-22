@@ -10,6 +10,9 @@ from django.tasks import DEFAULT_TASK_BACKEND_ALIAS, TaskResultStatus, task, tas
 from django.utils import timezone
 from django_tasks_db import DatabaseBackend
 from django_tasks_db.models import DBTaskResult
+{% if "passkey" in login %}
+from ithibati.models import AddressRequest, Invitation
+{% endif %}
 
 logger = structlog.get_logger(__name__)
 
@@ -60,4 +63,13 @@ def fail_stale_tasks() -> None:
 def prune_stream_events() -> None:
     """Delete server-sent events older than PG_SSE["RETENTION_HOURS"], the reach of replay."""
     call_command("prune_stream_events", verbosity=0)
+{% endif %}
+{% if "passkey" in login %}
+
+
+@task
+def prune_account_links() -> None:
+    """Delete invitations nobody accepted in time and address requests nobody confirmed."""
+    Invitation.objects.all().expired().delete()
+    AddressRequest.objects.all().expired().delete()
 {% endif %}

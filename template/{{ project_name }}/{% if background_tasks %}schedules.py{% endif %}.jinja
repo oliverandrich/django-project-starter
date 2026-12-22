@@ -22,6 +22,9 @@ DEFAULT_SCHEDULES = [
 {% if live_updates %}
     (tasks.prune_stream_events, "17 * * * *"),
 {% endif %}
+{% if "passkey" in login %}
+    (tasks.prune_account_links, "41 * * * *"),
+{% endif %}
 ]
 
 

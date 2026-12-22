@@ -37,6 +37,11 @@ class DefaultSchedulesTest(TestCase):
     def test_prune_stream_events_runs_hourly(self):
         self.assertEqual(self.cron(project_tasks.prune_stream_events), "17 * * * *")
 {% endif %}
+{% if "passkey" in login %}
+
+    def test_prune_account_links_runs_hourly(self):
+        self.assertEqual(self.cron(project_tasks.prune_account_links), "41 * * * *")
+{% endif %}
 
     def test_each_schedule_is_due_next(self):
         # migrate writes through the historical model, which skips ScheduledTask.save().
