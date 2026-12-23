@@ -1079,6 +1079,17 @@ def test_passkeys_bring_ithibati_and_its_pages(generate, identity):
     assert f"account_identity: {identity}" in (project / ".copier-answers.yml").read_text()
 
 
+@pytest.mark.parametrize("login", [[], ["passkey"]])
+def test_django_static_bundle_replaces_own_serving_code(generate, login):
+    project = generate("acme_shop", login=login)
+    package = project / "acme_shop"
+    assert not (package / "file_serving.py").exists()
+    assert not (package / "storage.py").exists()
+    settings = (package / "settings.py").read_text()
+    assert '"BACKEND": "django_static_bundle.storage.HashedStaticFilesStorage",' in settings
+    assert "django-static-bundle>=" in (project / "pyproject.toml").read_text()
+
+
 @pytest.mark.parametrize("background_tasks", [True, False])
 def test_agents_md_names_the_pruning_of_account_links(generate, background_tasks):
     """Without a scheduler, nothing deletes expired invitations unless the project does."""

@@ -362,14 +362,10 @@ STORAGES = {
     "default": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
-    # Writes .br, .gz and .zstd copies next to each hashed file. file_serving.py serves them.
+    # Writes .br, .gz and .zstd copies next to each hashed file. asgi.py serves them.
+    # Also rewrites the imports of JavaScript modules to hashed names.
     "staticfiles": {
-{% if "passkey" in login %}
-        # Also rewrites the imports of ithibati's *.mjs modules to hashed names.
-        "BACKEND": "{{ project_name }}.storage.HashedStaticFilesStorage",
-{% else %}
-        "BACKEND": "servestatic.storage.CompressedManifestStaticFilesStorage",
-{% endif %}
+        "BACKEND": "django_static_bundle.storage.HashedStaticFilesStorage",
     },
 }
 # Hashed names only: a ten-year cache never serves a stale file. A reference that bypasses the

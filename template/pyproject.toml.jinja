@@ -27,8 +27,8 @@ dependencies = [
   "dj-lite>=1.3.0",
 {% endif %}
   "granian[pname]>=2.8.8",
-  # brotli for collectstatic: the staticfiles storage writes .br copies next to .gz and .zstd.
-  "servestatic[brotli]>=4.5.1",
+  # Hashes and compresses static files in collectstatic; serves them and media in asgi.py.
+  "django-static-bundle>=0.1.0",
 {% if background_tasks %}
   "django-tasks-db>=0.13.0",
   "django-periodic-tasks>=0.3.0",
