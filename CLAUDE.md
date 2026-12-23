@@ -35,6 +35,7 @@ This repository is a [Copier](https://copier.readthedocs.io/) template.
 - `CHANGELOG.md` describes changes in a generated project.
   A commit that changes one adds its entry under `[Unreleased]`.
   A release moves the entries into a section with the tag's name.
+  `mise run release-notes <version>` prints that section.
 
 `mise run test-template` generates projects through Copier's Python API and checks them.
 `mise run lint` runs ruff on `template_tests/` and on the plain Python files under `template/`.
@@ -44,10 +45,13 @@ all off, each part except `daisy_ui` alone, SQLite, and passkeys with `email` an
 `docker` stays on in every combination but all off.
 The all-on, SQLite and passkey `email` combinations also build the image and run `docker/smoke-test.sh`.
 
-Two workflows exist:
+Workflows:
 
-- `template/.github/workflows/ci.yml` belongs to the generated project.
+- `template/.github/workflows/` holds the generated project's `ci.yml` and, with `docker`, its `release.yml`.
 - `.github/workflows/template.yml` tests this repository and stays here.
+- `.github/workflows/release.yml` creates the GitHub release for a version tag such as `0.17.0`.
+  It runs no tests, so tag only a commit on which `template.yml` passed.
+  A version without a section in `CHANGELOG.md` fails.
 
 ## Template usage
 

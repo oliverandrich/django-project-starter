@@ -1,0 +1,45 @@
+#!/usr/bin/env -S uv run --quiet --script
+# MISE description="Print a version's release notes from CHANGELOG.md"
+# /// script
+# requires-python = ">=3.12"
+# ///
+"""Print the CHANGELOG.md section of a version as the notes of its GitHub release.
+
+A version without a section exits with 1, so no release goes out without notes.
+release.yml runs this with the runner's Python; it needs only the standard library.
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+# A section ends at the next version heading or at the link definitions below the last one.
+SECTION_END = re.compile(r"^(?:## \[|\[[^\]]+\]: )", re.MULTILINE)
+
+
+def section(changelog: str, version: str) -> str:
+    """The body below `## [version]`, or an empty string."""
+    heading = re.search(rf"^## \[{re.escape(version)}\].*\n", changelog, re.MULTILINE)
+    if heading is None:
+        return ""
+    end = SECTION_END.search(changelog, heading.end())
+    return changelog[heading.end() : end.start() if end else None].strip()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("version", help="the version tag, such as 0.17.0")
+    parser.add_argument("--changelog", type=Path, default=Path("CHANGELOG.md"))
+    args = parser.parse_args()
+
+    body = section(args.changelog.read_text(encoding="utf-8"), args.version)
+    if not body:
+        print(f"{args.changelog} has no section for {args.version}.", file=sys.stderr)
+        return 1
+    print(body)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

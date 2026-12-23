@@ -9,8 +9,8 @@ includes = ["template_tests/tasks"]
 
 [tasks.lint]
 description = "Lint the template tests and the plain Python files under template/"
-# The license task has no .py suffix, so ruff checks it only when named.
+# The license and release-notes tasks have no .py suffix, so ruff checks them only when named.
 run = [
-  "uvx ruff check template_tests template template/.mise/tasks/license",
-  "uvx ruff format --check template_tests template template/.mise/tasks/license",
+  "uvx ruff check template_tests template template/.mise/tasks/license template_tests/tasks/release-notes",
+  "uvx ruff format --check template_tests template template/.mise/tasks/license template_tests/tasks/release-notes",
 ]
