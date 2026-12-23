@@ -80,6 +80,7 @@ Copier adds it through `.mise/tasks/license`, which runs under `uv`; `uvx copier
 
 ## Update
 
+[CHANGELOG.md](https://github.com/oliverandrich/django-project-starter/blob/main/CHANGELOG.md) lists the changes of each version and the steps a project takes itself.
 `.copier-answers.yml` records the template version and the answers.
 `uvx copier update --trust` merges later changes of the template into the project.
 `--trust` lets Copier run `.mise/tasks/license --fix` afterwards, which marks new files with the license.

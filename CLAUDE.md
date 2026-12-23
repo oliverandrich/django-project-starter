@@ -32,6 +32,9 @@ This repository is a [Copier](https://copier.readthedocs.io/) template.
 - `trim_blocks` is on: a line that holds only `{% if %}` or `{% endif %}` disappears.
 - A file that exists only with an answer has a conditional name, such as
   `{% if live_updates %}events.py{% endif %}`.
+- `CHANGELOG.md` describes changes in a generated project.
+  A commit that changes one adds its entry under `[Unreleased]`.
+  A release moves the entries into a section with the tag's name.
 
 `mise run test-template` generates projects through Copier's Python API and checks them.
 `mise run lint` runs ruff on `template_tests/` and on the plain Python files under `template/`.
