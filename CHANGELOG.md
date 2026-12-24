@@ -10,6 +10,20 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 ## [Unreleased]
 
+### Changed
+
+- [django-granian-asgi](https://github.com/oliverandrich/django-granian-asgi) brings `runserver` and `runprodserver`, both on granian.
+  `mise run runserver` works as before, without Daphne and its dependencies.
+- `manage.py runprodserver` replaces `manage.py serve`; the Docker image starts it.
+
+### Removed
+
+- `manage.py serve`, its option `--reload` included.
+
+### Upgrading
+
+- Replace `manage.py serve` in your own scripts and service files with `manage.py runprodserver`.
+
 ## [0.17.0] - 2026-12-23
 
 ### Changed

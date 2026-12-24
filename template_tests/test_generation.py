@@ -329,7 +329,7 @@ def test_entrypoint_starts_each_process(generate, tmp_path_factory):
     # Deploy checks fail on errors before anything touches the database.
     assert web[0] == "python manage.py check --deploy --fail-level ERROR"
     assert web.index("python manage.py migrate") > 0
-    assert web[-1] == "python manage.py serve"
+    assert web[-1] == "python manage.py runprodserver"
 
     worker = _run_entrypoint(project, stubs, "worker").stdout.splitlines()
     assert worker == ["python manage.py worker"]
@@ -349,18 +349,18 @@ def test_dockerfile_runs_the_entrypoint_unbuffered(generate):
     assert 'ENTRYPOINT ["docker/entrypoint.sh"]' in dockerfile
     assert 'CMD ["web"]' in dockerfile
     assert "ENV PYTHONUNBUFFERED=1" in dockerfile
-    # manage.py serve runs granian, which otherwise binds to 127.0.0.1 inside the container.
+    # manage.py runprodserver runs granian, which otherwise binds to 127.0.0.1 inside the container.
     assert "ENV GRANIAN_HOST=0.0.0.0" in dockerfile
     # The build has no runtime settings; the entrypoint's `check --deploy` runs the checks.
     assert "RUN python manage.py tailwind build --skip-checks" in dockerfile
 
 
-def test_runserver_runs_daphne_tailwind_and_the_worker_in_the_terminal(generate):
+def test_runserver_runs_granian_tailwind_and_the_worker_in_the_terminal(generate):
     """One task serves ASGI and keeps the terminal on stdin, so breakpoint() stops there."""
     tasks = {task["name"]: task for task in _mise_tasks(generate())}
     assert tasks["runserver"]["raw"] is True
     script = "".join(tasks["runserver"]["run"])
-    # serve_static adds Cache-Control: no-cache; Daphne's own static handler would not.
+    # serve_static adds Cache-Control: no-cache; runserver's own static handler would not.
     assert "manage.py tailwind runserver --nostatic" in script
     assert "manage.py worker &" in script
     assert not {"dev", "serve", "debugserver"} & tasks.keys()

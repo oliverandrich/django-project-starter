@@ -17,8 +17,7 @@ The starter runs on PostgreSQL by default. SQLite through dj-lite is an option f
 - django-click
 - environs\[django\]
 - heroicons
-- [granian](https://github.com/emmett-framework/granian) serving ASGI in production and in the Docker image
-- [Daphne](https://github.com/django/daphne)'s `runserver` serving ASGI in development
+- [granian](https://github.com/emmett-framework/granian) serving ASGI in development, in production and in the Docker image, through [django-granian-asgi](https://github.com/oliverandrich/django-granian-asgi)
 - PostgreSQL through psycopg 3, or SQLite through [dj-lite](https://github.com/adamghill/dj-lite); `mise run bootstrap` creates and migrates the database
 - Django's database cache, created by `migrate`; on PostgreSQL in an UNLOGGED table
 - Email through Django 6.1's `MAILERS`, configured by `EMAIL_URL` with [dj-email-url](https://github.com/migonzalvar/dj-email-url)
@@ -103,7 +102,7 @@ mise run migrate
 # Create database migrations
 mise run makemigrations
 
-# Start Daphne (ASGI), Tailwind and the task worker together; Ctrl-C stops all
+# Start granian (ASGI), Tailwind and the task worker together; Ctrl-C stops all
 mise run runserver
 
 # Start the interactive django shell
@@ -160,8 +159,8 @@ Or when run as a [12-Factor application](https://12factor.net).
 | GRANIAN_HOST                 | "0.0.0.0" in the image, "127.0.0.1" otherwise     | granian         |
 | GRANIAN_WORKERS              | 1                                                 | granian         |
 | GRANIAN_RUNTIME_THREADS      | 1                                                 | granian         |
-| GRANIAN_BACKPRESSURE         | 8192                                              | manage.py serve |
-| GRANIAN_WORKERS_KILL_TIMEOUT | 5, or 1 with `--reload`                           | manage.py serve |
+| GRANIAN_BACKPRESSURE         | 8192                                              | runprodserver   |
+| GRANIAN_WORKERS_KILL_TIMEOUT | 5                                                 | runprodserver   |
 | GRANIAN_*                    | see <https://github.com/emmett-framework/granian> | granian         |
 
 ## Docker and docker-compose

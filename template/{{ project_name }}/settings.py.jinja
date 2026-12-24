@@ -9,7 +9,6 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import logging
 from importlib import import_module
-from importlib.util import find_spec
 from pathlib import Path
 
 import structlog
@@ -102,6 +101,9 @@ else:
 # Application definition
 # https://docs.djangoproject.com/en/6.1/ref/settings/#installed-apps
 INSTALLED_APPS = [
+    # Before staticfiles, whose runserver is WSGI. Server-sent events stream only over ASGI.
+    # Brings runprodserver too, for production.
+    "django_granian_asgi",
 {% if "passkey" in login %}
     # In place of django.contrib.admin: its site signs in with a passkey.
     "ithibati.apps.AdminConfig",
@@ -133,11 +135,6 @@ INSTALLED_APPS += [
 {% endif %}
 ]
 
-# Daphne replaces runserver with an ASGI server in one process.
-# Server-sent events stream there, and breakpoint() reads the terminal.
-# Only the dev group installs it; production runs granian through manage.py serve.
-if find_spec("daphne"):
-    INSTALLED_APPS.insert(0, "daphne")
 ASGI_APPLICATION = "{{ project_name }}.asgi.application"
 
 # Our apps

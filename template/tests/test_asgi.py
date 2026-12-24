@@ -14,7 +14,7 @@ class AsgiTest(TestCase):
 
 
 class DevServerTest(SimpleTestCase):
-    def test_runserver_serves_the_asgi_application_through_daphne(self):
+    def test_runserver_serves_the_asgi_application_through_granian(self):
         # Django's own runserver is WSGI, where a server-sent event stream cannot run.
-        self.assertEqual(get_commands()["runserver"], "daphne")
+        self.assertEqual(get_commands()["runserver"], "django_granian_asgi")
         self.assertEqual(settings.ASGI_APPLICATION, f"{PACKAGE}.asgi.application")
