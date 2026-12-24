@@ -10,6 +10,8 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-24
+
 ### Changed
 
 - [django-granian-asgi](https://github.com/oliverandrich/django-granian-asgi) brings `runserver` and `runprodserver`, both on granian.
@@ -345,7 +347,8 @@ Changes to the template repository itself, such as its own CI, are left out.
 The first version as a Copier template, with optional background tasks, login and live updates.
 The tag `sqlite-final` marks the last `startproject` template with SQLite as the default database.
 
-[Unreleased]: https://github.com/oliverandrich/django-project-starter/compare/0.17.0...HEAD
+[Unreleased]: https://github.com/oliverandrich/django-project-starter/compare/0.18.0...HEAD
+[0.18.0]: https://github.com/oliverandrich/django-project-starter/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/oliverandrich/django-project-starter/compare/0.16.0...0.17.0
 [0.16.0]: https://github.com/oliverandrich/django-project-starter/compare/0.15.0...0.16.0
 [0.15.0]: https://github.com/oliverandrich/django-project-starter/compare/0.14.0...0.15.0
