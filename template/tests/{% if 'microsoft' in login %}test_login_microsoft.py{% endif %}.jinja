@@ -2,11 +2,9 @@ from django.conf import settings
 from django.core import checks
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
-from django.utils.module_loading import import_string
 
-from tests.utils import PACKAGE, evaluate_settings
-
-check_entra = import_string(f"{PACKAGE}.checks.check_entra")
+from {{ project_name }}.checks import check_entra
+from tests.utils import evaluate_settings
 
 
 class MicrosoftLoginPageTest(TestCase):

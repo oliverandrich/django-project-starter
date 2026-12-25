@@ -13,6 +13,7 @@ def default_mailer(**environ: str) -> dict:
 
 def smtp_backend(url: str) -> SMTPBackend:
     """Build the SMTP backend as Django's mailers do, which validates the OPTIONS."""
+
     mailer = default_mailer(EMAIL_URL=url)
     assert mailer["BACKEND"] == SMTP
     return SMTPBackend(alias="default", **mailer["OPTIONS"])
@@ -70,6 +71,7 @@ class SenderSettingTest(SimpleTestCase):
             DEFAULT_FROM_EMAIL="shop@example.com",
             SERVER_EMAIL="alerts@example.com",
         )
+
         self.assertEqual(settings["DEFAULT_FROM_EMAIL"], "shop@example.com")
         self.assertEqual(settings["SERVER_EMAIL"], "alerts@example.com")
 

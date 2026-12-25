@@ -81,6 +81,7 @@ class User(AbstractUser):
 
     def clean(self):
         super().clean()
+
         # AbstractUser.clean() turns a missing address into "", which a second account repeats.
         self.email = self.normalize_username(self.email)
         if not self.get_username():

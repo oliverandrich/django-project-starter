@@ -46,6 +46,7 @@ class DatabaseSettingTest(SimpleTestCase):
     def test_database_url_selects_the_database(self):
         url = "postgres://app:secret@db.example.com:5433/shop"
         database = evaluate_settings(DATABASE_URL=url)["DATABASES"]["default"]
+
         self.assertEqual(
             (database["HOST"], database["PORT"], database["NAME"], database["USER"]),
             ("db.example.com", 5433, "shop", "app"),
@@ -178,7 +179,9 @@ class ContentSecurityPolicyTest(TestCase):
         # A development .env turns DEBUG on, which sends the policy as report-only.
         with self.settings(SECURE_CSP=settings.CONTENT_SECURITY_POLICY):
             policy = self.client.get("/").headers["Content-Security-Policy"]
+
         directives = dict(part.strip().split(" ", 1) for part in policy.split(";"))
+
         self.assertEqual(directives["default-src"], "'self'")
         self.assertEqual(directives["script-src"], "'self'")
         self.assertEqual(directives["style-src"], "'self'")

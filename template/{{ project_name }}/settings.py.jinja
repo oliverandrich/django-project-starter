@@ -8,7 +8,6 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 import logging
-from importlib import import_module
 from pathlib import Path
 
 import structlog
@@ -19,6 +18,8 @@ from django.conf import global_settings
 from django.utils.csp import CSP
 from django.utils.translation import gettext_lazy as _
 from environs import Env, validate
+
+from {{ project_name }} import email_url, log_config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -380,7 +381,6 @@ MEDIA_ROOT = BASE_DIR / (env.str("MEDIA_ROOT", default="") or "media")
 # Email through MAILERS, configured by one URL
 # https://docs.djangoproject.com/en/6.1/ref/settings/#mailers
 # https://docs.djangoproject.com/en/6.1/topics/email/
-email_url = import_module("{{ project_name }}.email_url")
 vars().update(email_url.settings(env.str("EMAIL_URL", default="console:")))
 # A sender address in the environment wins over the URL's ?_default_from_email= or ?_server_email=.
 DEFAULT_FROM_EMAIL = env.str(
@@ -467,7 +467,6 @@ TEST_RUNNER = "{{ project_name }}.test_runner.TestRunner"
 # https://django-structlog.readthedocs.io/
 # One JSON object per line outside DEBUG. log_config.py keeps request lines free of query
 # strings and user agents; no client address is logged.
-log_config = import_module("{{ project_name }}.log_config")
 LOG_FORMAT = env.str(
     "LOG_FORMAT",
     default="console" if DEBUG else "json",

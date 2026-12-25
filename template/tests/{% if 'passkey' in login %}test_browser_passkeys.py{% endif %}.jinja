@@ -51,12 +51,14 @@ class PasskeyTest(BrowserTestCase):
 
     def holds_passkey_of(self, user) -> None:
         """Puts a passkey of `user` into the browser's authenticator."""
+
         authenticator = enrol(user)
         key = authenticator.key.private_bytes(
             serialization.Encoding.DER,
             serialization.PrivateFormat.PKCS8,
             serialization.NoEncryption(),
         )
+
         credential = {
             "credentialId": b64(authenticator.credential_id),
             "isResidentCredential": True,
@@ -74,6 +76,7 @@ class PasskeyTest(BrowserTestCase):
         out = io.StringIO()
         call_command("claim", stdout=out)
         self.page.goto(out.getvalue().strip())
+
         email = User.USERNAME_FIELD == "email"
         self.page.fill("#username", "chief@example.org" if email else "chief")
         self.page.click("[data-passkey-form] button")
@@ -81,6 +84,7 @@ class PasskeyTest(BrowserTestCase):
         self.assertEqual(self.page.locator("[data-recovery-codes] li").count(), 12)
         # Continue stays locked until the codes are copied or saved another way.
         self.assertEqual(self.page.get_attribute("[data-continue]", "aria-disabled"), "true")
+
         self.page.click("[data-codes-saved] button")
         self.page.click("[data-continue]")
         self.page.wait_for_url(self.url("/"))
@@ -88,6 +92,7 @@ class PasskeyTest(BrowserTestCase):
         self.assertTrue(user.is_superuser)
 
         self.context.clear_cookies()
+
         # Autofill offers the new passkey, and the authenticator confirms it at once.
         self.page.goto(self.url("/login/"))
         self.page.wait_for_url(self.url("/"))
@@ -105,9 +110,11 @@ class PasskeyTest(BrowserTestCase):
         self.page.route("**/auth/authentication/options/", held.append)
         with self.page.expect_request("**/auth/authentication/options/"):
             self.page.goto(self.url("/login/"))
+
         button = self.page.locator("[data-passkey-button]")
         expect(button).to_be_disabled()
         expect(button).to_have_css("opacity", "0.5")
+
         held[0].continue_()
         expect(button).to_be_enabled(timeout=2_000)
         expect(button).to_have_css("opacity", "1")
