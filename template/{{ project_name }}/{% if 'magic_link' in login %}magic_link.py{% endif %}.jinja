@@ -48,9 +48,11 @@ def is_internal(email: str) -> bool:
 
 def customers() -> QuerySet:
     """The accounts a link may open. A mailbox alone must not open staff or password accounts."""
+
     internal = Q()
     for domain in settings.INTERNAL_EMAIL_DOMAINS:
         internal |= Q(email__iendswith=f"@{domain}")
+
     return User.objects.filter(
         ~internal,
         is_active=True,
@@ -77,6 +79,7 @@ def request_link(request: HttpRequest) -> HttpResponse:
             "next": form.data.get("next", ""),
         }
         return render(request, "registration/login.html", context, status=400)
+
     # A task: with a queue, an unknown address answers as fast as a known one.
     send_link.enqueue(form.cleaned_data["email"], _safe_next(request, form.cleaned_data["next"]))
     return redirect("magic_link_sent")
@@ -85,11 +88,13 @@ def request_link(request: HttpRequest) -> HttpResponse:
 @task
 def send_link(email: str, next_url: str) -> None:
     """Mail a login link to the customer account with this address, if there is one."""
+
     # Lower("email"), the expression the unique index covers; email is lowercase already.
     user = customers().alias(email_lower=Lower("email")).filter(email_lower=email).first()
     # The key belongs to an account, so unknown addresses leave nothing in the cache.
     if user is None or not cache.add(f"magic-link:{user.pk}", True, RESEND_AFTER):
         return
+
     # django-sesame reads SECRET_KEY on import.
     # A late import keeps it out of setup and the system checks.
     from sesame.utils import get_query_string
@@ -97,6 +102,7 @@ def send_link(email: str, next_url: str) -> None:
     query = get_query_string(user)
     if next_url:
         query += "&" + urlencode({"next": next_url})
+
     # SITE_URL, not the request's Host header, which a client can set.
     link = settings.SITE_URL + reverse("magic_link_login") + query
     body = render_to_string("registration/magic_link_email.txt", {"link": link, "user": user})
@@ -112,7 +118,9 @@ def login_with_link(request: HttpRequest) -> HttpResponse:
     if request.method == "GET":
         context = {"token": request.GET.get("sesame", ""), "next": next_url}
         return render(request, "registration/magic_link_open.html", context)
+
     user = authenticate(request, sesame=request.POST.get("sesame", ""))
+
     # The token is valid while last_login is unchanged. Moving it only if unchanged stops a second
     # request with the same token between authenticate() and login().
     used = user is not None and type(user).objects.filter(
@@ -120,6 +128,7 @@ def login_with_link(request: HttpRequest) -> HttpResponse:
     ).update(last_login=timezone.now())
     if not used:
         return render(request, "registration/magic_link_open.html", {"invalid": True}, status=400)
+
     login(request, user)
     return redirect(next_url or settings.LOGIN_REDIRECT_URL)
 
@@ -128,8 +137,10 @@ def check_settings(app_configs, **kwargs) -> list[checks.CheckMessage]:
     """A deploy check: production needs a sender address and, with Microsoft,
     INTERNAL_EMAIL_DOMAINS. settings.E004 covers SITE_URL.
     """
+
     if settings.DEBUG:
         return []
+
     errors = []
     if settings.DEFAULT_FROM_EMAIL == global_settings.DEFAULT_FROM_EMAIL:
         errors.append(
@@ -147,4 +158,5 @@ def check_settings(app_configs, **kwargs) -> list[checks.CheckMessage]:
                 id="magic_link.E002",
             )
         )
+
     return errors

@@ -27,9 +27,11 @@ def template_factory(tmp_path_factory: pytest.TempPathFactory):
             source = REPO_ROOT / relative
             if not source.exists():  # tracked but deleted in the working tree
                 continue
+
             destination = staging / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, destination)
+
         return staging
 
     return _build
@@ -55,6 +57,7 @@ def generate(template_dir: Path, tmp_path: Path):
             # copier.yml runs .mise/tasks/license --fix after generation.
             unsafe=True,
         )
+
         return destination
 
     return _generate

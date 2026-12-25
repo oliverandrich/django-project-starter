@@ -20,9 +20,11 @@ SECTION_END = re.compile(r"^(?:## \[|\[[^\]]+\]: )", re.MULTILINE)
 
 def section(changelog: str, version: str) -> str:
     """The body below `## [version]`, or an empty string."""
+
     heading = re.search(rf"^## \[{re.escape(version)}\].*\n", changelog, re.MULTILINE)
     if heading is None:
         return ""
+
     end = SECTION_END.search(changelog, heading.end())
     return changelog[heading.end() : end.start() if end else None].strip()
 
@@ -37,6 +39,7 @@ def main() -> int:
     if not body:
         print(f"{args.changelog} has no section for {args.version}.", file=sys.stderr)
         return 1
+
     print(body)
     return 0
 

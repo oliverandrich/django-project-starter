@@ -2,7 +2,6 @@ import os
 import re
 import subprocess
 import sys
-from importlib import import_module
 
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -14,10 +13,8 @@ from django.urls import reverse
 from model_bakery import baker
 from sesame.utils import get_query_string
 
-from tests.utils import PACKAGE
+from {{ project_name }} import magic_link
 from {{ project_name }}.models import User
-
-magic_link = import_module(f"{PACKAGE}.magic_link")
 
 
 @override_settings(SITE_URL="https://shop.example")
@@ -37,6 +34,7 @@ class MagicLinkTest(TestCase):
 
     def test_a_known_address_receives_a_link(self):
         response = self.request_link("Kim@Customer.example")
+
         self.assertRedirects(response, reverse("magic_link_sent"))
         self.assertEqual(mail.outbox[0].to, ["kim@customer.example"])
         self.assertTrue(
@@ -51,6 +49,7 @@ class MagicLinkTest(TestCase):
             {"email": "kim@customer.example"},
             headers={"host": "attacker.example"},
         )
+
         self.assertNotIn("attacker.example", mail.outbox[0].body)
 
     def test_staff_and_password_accounts_receive_no_link(self):
@@ -61,14 +60,17 @@ class MagicLinkTest(TestCase):
             password=make_password(None),
         )
         baker.make(User, email="pw@customer.example", password=make_password("pw"))
+
         self.request_link("staff@customer.example")
         self.request_link("pw@customer.example")
+
         self.assertEqual(mail.outbox, [])
 
     def test_an_unknown_address_gets_the_same_answer_and_leaves_nothing_behind(self):
         response = self.request_link("nobody@customer.example")
         self.assertRedirects(response, reverse("magic_link_sent"))
         self.assertEqual(mail.outbox, [])
+
         # The rate limit belongs to accounts, so the known address still receives its link.
         self.request_link()
         self.assertEqual(len(mail.outbox), 1)
@@ -102,9 +104,11 @@ class MagicLinkTest(TestCase):
         self.request_link()
         page = self.client.get(self.link_from_mail())
         token = page.context["token"]
+
         response = self.client.post(reverse("magic_link_login"), {"sesame": token})
         self.assertRedirects(response, "/", fetch_redirect_response=False)
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
+
         self.client.logout()
         again = self.client.post(reverse("magic_link_login"), {"sesame": token})
         self.assertEqual(again.status_code, 400)
@@ -114,6 +118,7 @@ class MagicLinkTest(TestCase):
         self.request_link(next="/reports/")
         page = self.client.get(self.link_from_mail())
         self.assertEqual(page.context["next"], "/reports/")
+
         response = self.client.post(
             reverse("magic_link_login"), {"sesame": page.context["token"], "next": "/reports/"}
         )
@@ -128,6 +133,7 @@ class MagicLinkTest(TestCase):
         self.request_link()
         token = self.client.get(self.link_from_mail()).context["token"]
         User.objects.filter(pk=self.user.pk).update(last_login="2030-01-01T00:00Z")
+
         response = self.client.post(reverse("magic_link_login"), {"sesame": token})
         self.assertEqual(response.status_code, 400)
 
@@ -185,6 +191,7 @@ class WithoutSecretKeyTest(SimpleTestCase):
             text=True,
             check=False,
         )
+
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("Traceback", result.stderr)
         self.assertIn("settings.E001", result.stderr)

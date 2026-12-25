@@ -20,6 +20,7 @@ class LoginPageTest(TestCase):
         response = self.client.post(
             reverse("login"), {"username": "ada", "password": "secret-enough"}
         )
+
         self.assertEqual(response.status_code, 405)
         self.assertNotIn("_auth_user_id", self.client.session)
 

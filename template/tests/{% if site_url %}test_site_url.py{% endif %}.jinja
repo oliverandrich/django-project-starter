@@ -1,10 +1,7 @@
 from django.core import checks
 from django.test import SimpleTestCase, override_settings
-from django.utils.module_loading import import_string
 
-from tests.utils import PACKAGE
-
-check_site_url = import_string(f"{PACKAGE}.checks.check_site_url")
+from {{ project_name }}.checks import check_site_url
 
 
 def ids(site_url: str, *, debug: bool = False) -> list[str | None]:

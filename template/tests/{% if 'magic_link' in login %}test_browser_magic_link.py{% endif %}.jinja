@@ -14,6 +14,7 @@ class MagicLinkLoginTest(BrowserTestCase):
     def test_a_mailed_link_logs_in(self):
         cache.clear()
         user = baker.make(User, email="kim@customer.example", password=make_password(None))
+
         # Links start with SITE_URL, here the live server.
         with self.settings(SITE_URL=self.live_server_url):
             self.page.goto(self.url(reverse("login")))
@@ -27,4 +28,5 @@ class MagicLinkLoginTest(BrowserTestCase):
         self.page.goto(match.group(0))
         self.page.get_by_role("button", name="Log in").click()
         self.page.wait_for_url(self.url("/"))
+
         self.assertEqual(self.logged_in_user(), user)
