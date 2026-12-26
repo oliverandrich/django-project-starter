@@ -10,10 +10,13 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-26
+
 ### Changed
 
 - [lucide](https://pypi.org/project/lucide/) replaces heroicons, also in the template builtins.
   Templates show an icon with `{% lucide "house" size=20 %}`.
+- Blank lines separate the steps of functions. The code does the same as before.
 
 ### Upgrading
 
@@ -358,7 +361,8 @@ Changes to the template repository itself, such as its own CI, are left out.
 The first version as a Copier template, with optional background tasks, login and live updates.
 The tag `sqlite-final` marks the last `startproject` template with SQLite as the default database.
 
-[Unreleased]: https://github.com/oliverandrich/django-project-starter/compare/0.18.0...HEAD
+[Unreleased]: https://github.com/oliverandrich/django-project-starter/compare/0.19.0...HEAD
+[0.19.0]: https://github.com/oliverandrich/django-project-starter/compare/0.18.0...0.19.0
 [0.18.0]: https://github.com/oliverandrich/django-project-starter/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/oliverandrich/django-project-starter/compare/0.16.0...0.17.0
 [0.16.0]: https://github.com/oliverandrich/django-project-starter/compare/0.15.0...0.16.0
