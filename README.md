@@ -16,7 +16,7 @@ The starter runs on PostgreSQL by default. SQLite through dj-lite is an option f
 - django-tailwind-cli
 - django-click
 - environs\[django\]
-- heroicons
+- [lucide](https://pypi.org/project/lucide/) icons
 - [granian](https://github.com/emmett-framework/granian) serving ASGI in development, in production and in the Docker image, through [django-granian-asgi](https://github.com/oliverandrich/django-granian-asgi)
 - PostgreSQL through psycopg 3, or SQLite through [dj-lite](https://github.com/adamghill/dj-lite); `mise run bootstrap` creates and migrates the database
 - Django's database cache, created by `migrate`; on PostgreSQL in an UNLOGGED table

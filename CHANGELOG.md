@@ -10,6 +10,17 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 ## [Unreleased]
 
+### Changed
+
+- [lucide](https://pypi.org/project/lucide/) replaces heroicons, also in the template builtins.
+  Templates show an icon with `{% lucide "house" size=20 %}`.
+
+### Upgrading
+
+- Replace the tags `{% heroicon_outline %}`, `{% heroicon_solid %}`, `{% heroicon_mini %}` and `{% heroicon_micro %}`.
+  Lucide names some icons differently; [lucide.dev](https://lucide.dev/icons/) lists them.
+- To keep heroicons, add the package and its template builtin to your project again.
+
 ## [0.18.0] - 2026-12-24
 
 ### Changed
