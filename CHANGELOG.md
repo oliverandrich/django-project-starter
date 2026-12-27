@@ -14,6 +14,8 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 - With `account_identity=configurable`, settings.py validates `ACCOUNT_IDENTITY` itself.
   A wrong value stops the settings from loading.
+- `HealthMiddleware` builds on Django's `MiddlewareMixin`.
+  Under ASGI, each request takes one more hop into a thread.
 
 ### Removed
 
