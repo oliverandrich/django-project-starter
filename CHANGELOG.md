@@ -10,6 +10,8 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-27
+
 ### Changed
 
 - With `account_identity=configurable`, settings.py validates `ACCOUNT_IDENTITY` itself.
@@ -33,6 +35,9 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 - Move variables for uv, mise or your own task scripts from `.env` to `[env]` in `mise.toml` or to the shell.
   Only Django still reads `.env`.
+- Keep secrets out of `mise.toml`, which git tracks.
+  Set them in the shell or in `mise.local.toml`, and add that file to `.gitignore`.
+- A shell with mise activated no longer has the variables of `.env`, such as `DATABASE_URL` for `psql`.
 
 ## [0.19.0] - 2026-12-26
 
@@ -385,7 +390,8 @@ Changes to the template repository itself, such as its own CI, are left out.
 The first version as a Copier template, with optional background tasks, login and live updates.
 The tag `sqlite-final` marks the last `startproject` template with SQLite as the default database.
 
-[Unreleased]: https://github.com/oliverandrich/django-project-starter/compare/0.19.0...HEAD
+[Unreleased]: https://github.com/oliverandrich/django-project-starter/compare/0.20.0...HEAD
+[0.20.0]: https://github.com/oliverandrich/django-project-starter/compare/0.19.0...0.20.0
 [0.19.0]: https://github.com/oliverandrich/django-project-starter/compare/0.18.0...0.19.0
 [0.18.0]: https://github.com/oliverandrich/django-project-starter/compare/0.17.0...0.18.0
 [0.17.0]: https://github.com/oliverandrich/django-project-starter/compare/0.16.0...0.17.0
