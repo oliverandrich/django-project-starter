@@ -144,7 +144,9 @@ django-htmx provides `request.htmx` and, in `DEBUG`, shows error pages for faile
 Do not use its `{% htmx_script %}` tag: it loads the htmx bundled with django-htmx.
 htmx 4 passes attributes to descendants only with the `:inherited` suffix, as in `hx-boost:inherited`.
 `assets/js/csrf.js` sets the `X-CSRFToken` header on every htmx request from the `csrftoken` cookie.
-The cookie follows the token rotation in `login()`, which a token fixed in the page does not.
+The cookie follows the token rotation in `login()`, also when another tab signs in.
+Do not replace the script with `hx-headers` on `<body>`: a token fixed in the page then gets a 403 response.
+The script also removes the field `csrfmiddlewaretoken`, which Django prefers to the header.
 Keep `CSRF_COOKIE_HTTPONLY` off, so the script can read the cookie.
 Every page sets that cookie, which makes responses vary on `Cookie`.
 `CONTENT_SECURITY_POLICY` in settings.py sets the Content Security Policy.

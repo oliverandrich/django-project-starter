@@ -1,12 +1,40 @@
-"""The project's URLs with a page at / that renders base.html.
+"""The project's URLs with a page at / that renders base.html, and one with a form.
 
 Tests of the page infrastructure, such as htmx, CSRF and the CSP, need a page with base.html.
 The project's own / may redirect or need a login, so these tests use this URLconf instead.
 """
 
+from django.http import HttpRequest, HttpResponse
+from django.template import engines
 from django.urls import path
 from django.views.generic import TemplateView
 from {{ project_name }}.urls import urlpatterns as project_urlpatterns
 
-# First, so it wins over the project's own "".
-urlpatterns = [path("", TemplateView.as_view(template_name="base.html")), *project_urlpatterns]
+{% raw %}FORM_PAGE = """
+{% extends "base.html" %}
+{% block content %}
+    <form method="post" enctype="{{ enctype }}">
+        {% csrf_token %}
+        <button>Save</button>
+    </form>
+{% endblock content %}
+"""
+{% endraw %}
+
+
+def form_page(request: HttpRequest) -> HttpResponse:
+    """A form that base.html boosts; `?enctype=` sets its encoding."""
+
+    if request.method == "POST":
+        return HttpResponse("Saved.")
+
+    template = engines["django"].from_string(FORM_PAGE)
+    return HttpResponse(template.render({"enctype": request.GET.get("enctype", "")}, request))
+
+
+# First, so they win over the project's own paths.
+urlpatterns = [
+    path("", TemplateView.as_view(template_name="base.html")),
+    path("form-page", form_page),
+    *project_urlpatterns,
+]

@@ -25,6 +25,8 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 - A variable set in the shell wins over `.env`, as in `DEBUG=false mise run runserver`.
   mise no longer loads `.env`; settings.py reads it.
+- A form that htmx sends passes the CSRF check after a sign-in in another tab.
+  `csrf.js` removes the field `csrfmiddlewaretoken`, which Django prefers to the header.
 - Media files are served again with servestatic 4.5.2, which needs django-static-bundle 0.1.1.
 
 ### Upgrading

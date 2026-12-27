@@ -24,6 +24,21 @@ class HomePageTest(BrowserTestCase):
         # 405 comes from the view, so CsrfViewMiddleware let the request through.
         self.assertEqual(self.htmx_post_status("/"), 405)
 
+    def test_a_boosted_form_passes_after_another_tab_changed_the_token(self):
+        for enctype in ("application/x-www-form-urlencoded", "multipart/form-data"):
+            with self.subTest(enctype=enctype):
+                self.page.goto(self.url(f"/form-page?enctype={enctype}"))
+
+                # A sign-in in another tab replaces the token in the cookie of both.
+                self.context.clear_cookies(name="csrftoken")
+                other = self.context.new_page()
+                other.goto(self.url("/"))
+                other.close()
+                with self.page.expect_response(lambda r: r.request.method == "POST") as response:
+                    self.page.get_by_role("button", name="Save").click()
+
+                self.assertEqual(response.value.status, 200)
+
     def test_a_test_may_close_a_page_it_opened(self):
         # tearDown still closes the other pages and runs the checks.
         other = self.new_page()
