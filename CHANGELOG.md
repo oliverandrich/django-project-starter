@@ -21,6 +21,16 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 - The system check `settings.E005`.
 
+### Fixed
+
+- A variable set in the shell wins over `.env`, as in `DEBUG=false mise run runserver`.
+  mise no longer loads `.env`; settings.py reads it.
+
+### Upgrading
+
+- Move variables for uv, mise or your own task scripts from `.env` to `[env]` in `mise.toml` or to the shell.
+  Only Django still reads `.env`.
+
 ## [0.19.0] - 2026-12-26
 
 ### Changed

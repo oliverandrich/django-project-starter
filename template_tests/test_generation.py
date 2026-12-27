@@ -1212,6 +1212,24 @@ def test_account_identity_is_asked_only_with_passkeys(generate):
     assert "account_identity" not in (project / ".copier-answers.yml").read_text()
 
 
+def test_shell_variables_win_over_the_env_file(generate):
+    # settings.py reads .env itself, and environs keeps variables that are already set.
+    project = generate()
+    (project / ".env").write_text("DEBUG=true\n")
+    _trust(project)
+
+    result = subprocess.run(
+        ["mise", "exec", "--", "sh", "-c", 'echo "$DEBUG"'],
+        cwd=project,
+        env={**os.environ, "DEBUG": "false"},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert result.stdout.strip() == "false"
+
+
 def test_a_configurable_identity_reads_the_environment(generate):
     project = generate("acme_shop", login=["passkey"], account_identity="configurable")
     assert "ACCOUNT_IDENTITY = env.str(" in (project / "acme_shop/settings.py").read_text()
