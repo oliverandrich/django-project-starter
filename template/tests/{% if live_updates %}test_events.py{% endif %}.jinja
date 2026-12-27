@@ -2,11 +2,31 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
-from django.test import RequestFactory, SimpleTestCase
-from django.urls import reverse
+from django.contrib.contenttypes.models import ContentType
+from django.db import connection
+from django.http import HttpRequest, HttpResponse
+from django.template import engines
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
+from django.urls import path, reverse
 from django.utils.module_loading import import_string
 
 from {{ project_name }} import events
+from {{ project_name }}.urls import urlpatterns as project_urlpatterns
+
+
+def page(request: HttpRequest) -> HttpResponse:
+    """A page with a stream, whose view queries the database first."""
+
+    ContentType.objects.count()
+
+    template = engines["django"].from_string(
+        '{% raw %}{% load pg_sse %}<div {% sse_attrs "public:news" %}></div>{% endraw %}'
+    )
+    return HttpResponse(template.render({}, request))
+
+
+urlpatterns = [path("page", page), *project_urlpatterns]
 
 
 class CanSubscribeTest(SimpleTestCase):
@@ -35,3 +55,16 @@ class WiringTest(SimpleTestCase):
     def test_the_project_policy_decides_who_reads_a_topic(self):
         policy = import_string(settings.PG_SSE["CAN_SUBSCRIBE"])
         self.assertIs(policy, events.can_subscribe)
+
+
+@override_settings(ROOT_URLCONF=__name__)
+class StreamPositionTest(TestCase):
+    def test_the_position_is_read_before_the_queries_of_the_view(self):
+        # Read afterwards, it would skip an event sent between the view's queries and the render.
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/page", headers={"accept": "text/html"})
+
+        self.assertContains(response, "since=")
+        [position, view] = [query["sql"] for query in queries]
+        self.assertNotIn("django_content_type", position)
+        self.assertIn("django_content_type", view)
