@@ -1214,6 +1214,6 @@ def test_account_identity_is_asked_only_with_passkeys(generate):
 
 def test_a_configurable_identity_reads_the_environment(generate):
     project = generate("acme_shop", login=["passkey"], account_identity="configurable")
-    assert 'env.str("ACCOUNT_IDENTITY"' in (project / "acme_shop/settings.py").read_text()
+    assert "ACCOUNT_IDENTITY = env.str(" in (project / "acme_shop/settings.py").read_text()
     fixed = generate("other_shop", login=["passkey"], account_identity="email")
     assert "ACCOUNT_IDENTITY" not in (fixed / "other_shop/settings.py").read_text()

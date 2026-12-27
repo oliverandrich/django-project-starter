@@ -10,6 +10,15 @@ Changes to the template repository itself, such as its own CI, are left out.
 
 ## [Unreleased]
 
+### Changed
+
+- With `account_identity=configurable`, settings.py validates `ACCOUNT_IDENTITY` itself.
+  A wrong value stops the settings from loading.
+
+### Removed
+
+- The system check `settings.E005`.
+
 ## [0.19.0] - 2026-12-26
 
 ### Changed

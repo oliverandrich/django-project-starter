@@ -62,10 +62,14 @@ SITE_URL = env.str("SITE_URL", default="http://localhost:8000" if DEBUG else "")
 {% endif %}
 {% if account_identity == "configurable" %}
 
-# What identifies an account: "username", or "email" for an address; settings.E005 checks it.
+# What identifies an account: "username", or "email" for an address.
 # User.USERNAME_FIELD follows it. Choose before the first account; ithibati.E002 stops migrate
 # when accounts lack the field it names.
-ACCOUNT_IDENTITY = env.str("ACCOUNT_IDENTITY", default="username")
+ACCOUNT_IDENTITY = env.str(
+    "ACCOUNT_IDENTITY",
+    default="username",
+    validate=validate.OneOf(["username", "email"]),
+)
 {% endif %}
 
 # HTTPS behind the TLS proxy

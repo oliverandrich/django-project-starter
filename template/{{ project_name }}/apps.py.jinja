@@ -24,9 +24,6 @@ class ProjectConfig(AppConfig):
         log_config.connect()
 
         register(checks.check_secret_key)
-{% if account_identity == "configurable" %}
-        register(checks.check_account_identity)
-{% endif %}
         # A deploy check: the worker serves no HTTP and needs no host names.
         register(checks.check_allowed_hosts, deploy=True)
 {% if site_url %}

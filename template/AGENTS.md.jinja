@@ -349,7 +349,7 @@ Accepted invitations stay as the record of who invited whom.
 `ithibati.apps.AdminConfig` replaces `django.contrib.admin`; its site signs in with a passkey.
 A passkey sign-in counts as the confirmation that the admin and sensitive views ask for.
 {% if account_identity == "configurable" %}
-`ACCOUNT_IDENTITY` is `username` (default) or `email`; `settings.E005` refuses anything else.
+`ACCOUNT_IDENTITY` is `username` (default) or `email`; settings.py refuses anything else.
 `User.USERNAME_FIELD` follows it. Choose it before the first account exists.
 {% elif account_identity == "email" %}
 Accounts are named by their email address; `User.USERNAME_FIELD` is `email`.

@@ -12,14 +12,13 @@ from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+{% if account_identity == "configurable" %}
+from environs import EnvError
+{% endif %}
 from ithibati.testing import sign_in_confirmed
 from model_bakery import baker
 from tests.utils import evaluate_settings
 from {{ project_name }}.models import User
-{% if account_identity == "configurable" %}
-
-from {{ project_name }} import checks
-{% endif %}
 
 
 def identifier(name: str) -> str:
@@ -113,14 +112,13 @@ class IdentifierTest(TestCase):
 {% if account_identity == "configurable" %}
 
 
-class AccountIdentityTest(TestCase):
+class AccountIdentityTest(SimpleTestCase):
     def test_only_username_or_email(self):
         for value in ("username", "email"):
-            with self.subTest(value), override_settings(ACCOUNT_IDENTITY=value):
-                self.assertEqual(checks.check_account_identity(None), [])
+            with self.subTest(value):
+                found = evaluate_settings(DEBUG="true", ACCOUNT_IDENTITY=value)
+                self.assertEqual(found["ACCOUNT_IDENTITY"], value)
 
-        with override_settings(ACCOUNT_IDENTITY="phone"):
-            [error] = checks.check_account_identity(None)
-
-        self.assertEqual(error.id, "settings.E005")
+        with self.assertRaisesRegex(EnvError, "ACCOUNT_IDENTITY"):
+            evaluate_settings(DEBUG="true", ACCOUNT_IDENTITY="phone")
 {% endif %}
