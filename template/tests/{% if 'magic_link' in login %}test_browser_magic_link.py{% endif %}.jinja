@@ -30,3 +30,5 @@ class MagicLinkLoginTest(BrowserTestCase):
         self.page.wait_for_url(self.url("/"))
 
         self.assertEqual(self.logged_in_user(), user)
+        # login() rotates the CSRF token, so htmx must send the new one.
+        self.assertEqual(self.htmx_post_status("/"), 405)

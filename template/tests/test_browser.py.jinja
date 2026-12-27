@@ -21,10 +21,8 @@ class HomePageTest(BrowserTestCase):
 
     def test_htmx_requests_pass_the_csrf_check(self):
         self.page.goto(self.url("/"))
-        with self.page.expect_response(self.url("/")) as response:
-            self.page.evaluate("htmx.ajax('POST', '/', {swap: 'none'})")
         # 405 comes from the view, so CsrfViewMiddleware let the request through.
-        self.assertEqual(response.value.status, 405)
+        self.assertEqual(self.htmx_post_status("/"), 405)
 
     def test_a_test_may_close_a_page_it_opened(self):
         # tearDown still closes the other pages and runs the checks.

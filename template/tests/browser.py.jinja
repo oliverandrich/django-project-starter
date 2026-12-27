@@ -94,6 +94,13 @@ class BrowserTestCase(StaticLiveServerTestCase):
     def url(self, path: str) -> str:
         return f"{self.live_server_url}{path}"
 
+    def htmx_post_status(self, path: str) -> int:
+        """The status of a POST that htmx sends from the current page."""
+
+        with self.page.expect_response(self.url(path)) as response:
+            self.page.evaluate("path => { htmx.ajax('POST', path, {swap: 'none'}) }", path)
+        return response.value.status
+
     def logged_in_user(self):
         """The account of the browser's session cookie, or None."""
 
